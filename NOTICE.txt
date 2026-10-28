@@ -1,0 +1,23 @@
+Divi 5 MCP Builder (merged build)
+=================================
+
+Based on "Tech Webers Divi 5 Builder" 1.1.0 by Tech Webers (https://www.techwebers.com/),
+licensed GPL-2.0-or-later. This build is distributed under the same license.
+
+Changes made in this build (v1.2.0):
+ - Global colors and variables are read and written through Divi 5's GlobalData API
+   (get/set_global_colors, get/set_global_variables) with normalisation of stdClass results,
+   falling back to the previous option-based storage when that class is unavailable.
+   Customizer colors are read from Divi's own list.
+ - Added tools get_page_tree and edit_page_modules (includes/tools/class-twdb-tools-modules.php).
+ - Added a one-click self-test (includes/class-twdb-diagnostics.php).
+ - Connection tab: added a DeepSeek Harness guide. Added a Self-test tab.
+ - render_page (full mode) returns the page body instead of the whole document.
+ - Added reference/DIVI5-MOCKUP-FIDELITY.md (topic "mockup"): build exactly from a supplied mockup / Figma / HTML.
+ - Skill: button hover letter-spacing rule; mode check in SKILL.md; exceptions in DESIGN-PROCESS / PAGE-FROM-HTML / CONNECT.
+ - Plugin renamed in the UI.
+
+Third-party code in the base (OAuth sign-in server adapted from Wiplink): see NOTICE-wiplink.txt.
+
+Bundled reference docs (reference/*.md except TW-TOOLS-GUIDE.md): divi5-skill by Shashank Gupta
+(divilove.com), MIT License. See reference/LICENSE-divi5-skill.txt.
