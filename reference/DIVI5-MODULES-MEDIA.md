@@ -267,4 +267,4 @@ library, `divi/gallery` is the native module and needs no plugin.
 
 ---
 
-*DIVI5 Media Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*
+*DIVI5 Media Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
