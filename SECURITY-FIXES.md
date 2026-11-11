@@ -123,11 +123,29 @@ Loaded from `includes/class-twdb-plugin.php`.
 | Renamed, content kept verbatim | `reference/LICENSE-divi5-skill.txt` → `reference/LICENSE-reference-docs.txt` |
 | New consolidated notice | `THIRD-PARTY-NOTICES.txt` |
 
-**Why two notices remain:** the MIT licence of the bundled reference documents requires its copyright and permission notice to be included in all copies, and GPLv2 requires keeping the copyright attribution of adapted code. Both are kept in licence files only, with no links or promotion. Removing them would breach those licences.
+**Why one notice remains:** the MIT licence of the bundled reference documents requires its copyright and permission notice to be included in all copies, so it is kept in `reference/LICENSE-reference-docs.txt` (listed in `THIRD-PARTY-NOTICES.txt`). The GPL notice for the sign-in code was removed once that code was replaced by an original implementation (§5).
 
 ---
 
-## 5. Compatibility summary
+## 5. Original sign-in (OAuth) server
+
+At the owner's request the sign-in server was rewritten from the published specifications (RFC 6749, 7009, 7591, 7636, 8414, 9728 and the OAuth client ID metadata document draft) so that the plugin no longer contains third-party OAuth code and needs no notice for it.
+
+| File | Role |
+|---|---|
+| `includes/class-twdb-oauth.php` | Public interface used by the rest of the plugin; wires up routes and hooks. |
+| `includes/oauth/class-twdb-oauth-discovery.php` | Metadata documents (RFC 8414 / 9728, OpenID form) and the `/.well-known/` addresses. |
+| `includes/oauth/class-twdb-oauth-clients.php` | Dynamic registration, return-address rules, client metadata documents (fetched via `TWDB_Security::safe_get()`). |
+| `includes/oauth/class-twdb-oauth-consent.php` | Administrator Allow / Deny page on `admin-post.php`; new design, `X-Frame-Options`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`. |
+| `includes/oauth/class-twdb-oauth-tokens.php` | Token endpoint, refresh rotation with reuse detection, revocation, bearer check. |
+| `includes/oauth/class-twdb-oauth-repository.php` | Storage in three options (`twdb_oauth_clients`, `twdb_oauth_codes`, `twdb_oauth_grants`); every change in a locked transaction. |
+| `includes/oauth/class-twdb-oauth-response.php` | Uncached JSON / OAuth error responses. |
+
+All security properties of 1.4.1 are kept (PKCE S256 only, exact return-address match, single-use codes, hashed secrets, approver checks, locking, reuse detection, rate limits, SSRF-safe metadata fetch).
+
+**Compatibility:** endpoint addresses, token prefixes (`twoa_` / `twor_`), client-ID prefix and scope are unchanged, so AI apps need no reconfiguration. Connections stored by earlier versions (option `twdb_oauth`) are converted once on the first page load after the update and keep working; pending authorization codes (valid five minutes) are not carried over. Verified by test X3 and by an end-to-end HTTP run (discovery → registration → consent → token → MCP call → refresh → revoke).
+
+## 6. Compatibility summary
 
 | Change | Who is affected | What to do |
 |---|---|---|

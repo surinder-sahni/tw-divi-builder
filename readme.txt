@@ -113,6 +113,7 @@ Third-party code and documents bundled with the plugin, and their licences, are 
 == Changelog ==
 
 = 1.4.1 =
+* Change: new, original "Sign in with WordPress" (OAuth 2.1) server written from the published specifications, with a redesigned approval page. Endpoints and token formats are unchanged, and existing connections are converted automatically and stay signed in.
 * Change: plugin renamed to "Tech Webers MCP Builder for Divi 5" (WordPress.org trademark rules). Settings and connections are unaffected.
 * Security: media import and client-metadata fetches now refuse private, loopback, link-local (cloud metadata), CGNAT, reserved and IPv6-embedded addresses on every redirect hop (also on WordPress versions whose core check does not), check all A and AAAA records, pin the connection to the checked address (DNS rebinding) and cap the download while streaming.
 * Security: media import accepts only image, audio, video and document types; active content (HTML, JavaScript, SVG, XML, PHP) is refused even when the acting user is an administrator.
