@@ -1,8 +1,9 @@
 Divi 5 MCP Builder (merged build)
 =================================
 
-Based on "Tech Webers Divi 5 Builder" 1.1.0 by Tech Webers (https://www.techwebers.com/),
-licensed GPL-2.0-or-later. This build is distributed under the same license.
+Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
+Based on "Tech Webers Divi 5 Builder" 1.1.0, licensed GPL-2.0-or-later. This build is distributed
+under the same license.
 
 Changes made in this build (v1.2.0):
  - Global colors and variables are read and written through Divi 5's GlobalData API
@@ -15,9 +16,8 @@ Changes made in this build (v1.2.0):
  - render_page (full mode) returns the page body instead of the whole document.
  - Added reference/DIVI5-MOCKUP-FIDELITY.md (topic "mockup"): build exactly from a supplied mockup / Figma / HTML.
  - Skill: button hover letter-spacing rule; mode check in SKILL.md; exceptions in DESIGN-PROCESS / PAGE-FROM-HTML / CONNECT.
+ - Added reference/DIVI5-HOUSE-RULES.md (topic "house-rules") and front-end helpers (assets/twdb-helpers.css, assets/twdb-tabs.js): button hover letter-spacing guard, equal-height card rows, custom tabs.
+ - Validator: warns on identical adjacent sections and on button hover letter-spacing.
  - Plugin renamed in the UI.
 
-Third-party code in the base (OAuth sign-in server adapted from Wiplink): see NOTICE-wiplink.txt.
-
-Bundled reference docs (reference/*.md except TW-TOOLS-GUIDE.md): divi5-skill by Shashank Gupta
-(divilove.com), MIT License. See reference/LICENSE-divi5-skill.txt.
+Third-party code and documents bundled with this plugin: see THIRD-PARTY-NOTICES.txt.

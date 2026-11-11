@@ -34,7 +34,14 @@ class TWDB_Tools_Library {
 						'scope'           => TWDB_Tools::prop( 'string', 'global (Components) or non_global.', array( 'enum' => array( 'global', 'non_global' ) ) ),
 						'search'          => TWDB_Tools::prop( 'string', 'Search title.' ),
 						'include_content' => TWDB_Tools::prop( 'boolean', 'Include markup (default false).' ),
-						'per_page'        => TWDB_Tools::prop( 'integer', 'Max results (default 50).', array( 'minimum' => 1, 'maximum' => 200 ) ),
+						'per_page'        => TWDB_Tools::prop(
+							'integer',
+							'Max results (default 50).',
+							array(
+								'minimum' => 1,
+								'maximum' => 200,
+							)
+						),
 					),
 				),
 				'callback'     => array( __CLASS__, 'list_library_layouts' ),
@@ -114,7 +121,7 @@ class TWDB_Tools_Library {
 	 * @return array
 	 */
 	public static function list_library_layouts( $args ) {
-		$q = array(
+		$q   = array(
 			'post_type'      => 'et_pb_layout',
 			'post_status'    => array( 'publish', 'draft', 'private' ),
 			'posts_per_page' => isset( $args['per_page'] ) ? (int) $args['per_page'] : 50,

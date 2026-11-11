@@ -30,6 +30,7 @@ class TWDB_Settings {
 			'allow_url_key'       => false,
 			'allow_path_key'      => true,
 			'allow_oauth'         => true,
+			'helpers'             => true,
 		);
 	}
 
@@ -64,10 +65,12 @@ class TWDB_Settings {
 	 */
 	public static function acting_user_id() {
 		$id = (int) self::value( 'acting_user' );
-		if ( $id && get_userdata( $id ) ) {
-			return $id;
+		if ( $id ) {
+			// A chosen user that no longer exists is NOT replaced by an administrator: a key issued to act as an
+			// editor must never start acting as an administrator because that editor was deleted.
+			return get_userdata( $id ) ? $id : 0;
 		}
-		// Fallback: first administrator.
+		// Never configured (e.g. activated from WP-CLI): the first administrator, as before.
 		$admins = get_users(
 			array(
 				'role'    => 'administrator',
@@ -77,6 +80,26 @@ class TWDB_Settings {
 			)
 		);
 		return $admins ? (int) $admins[0] : 0;
+	}
+
+	/**
+	 * May $approver let an AI act as $acting? Stops a site administrator on a multisite network from
+	 * delegating a network Super Admin's powers they do not have themselves.
+	 *
+	 * @param int $approver Approving / configuring user.
+	 * @param int $acting   Acting user.
+	 * @return bool
+	 */
+	public static function may_delegate( $approver, $acting ) {
+		$approver = (int) $approver;
+		$acting   = (int) $acting;
+		if ( ! $acting || ! $approver ) {
+			return false;
+		}
+		if ( is_multisite() && is_super_admin( $acting ) && ! is_super_admin( $approver ) ) {
+			return false;
+		}
+		return true;
 	}
 
 	/* ------------------------------------------------------------------
@@ -215,6 +238,8 @@ class TWDB_Settings {
 		exit;
 	}
 
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- Every handler below calls self::guard(), which checks manage_options and the nonce (check_admin_referer) before reading $_POST.
+
 	/**
 	 * Save settings.
 	 */
@@ -223,13 +248,14 @@ class TWDB_Settings {
 		$settings = self::get();
 
 		$user_id = isset( $_POST['acting_user'] ) ? absint( wp_unslash( $_POST['acting_user'] ) ) : 0;
-		if ( $user_id && user_can( $user_id, 'edit_pages' ) ) {
+		if ( $user_id && user_can( $user_id, 'edit_pages' ) && self::may_delegate( get_current_user_id(), $user_id ) ) {
 			$settings['acting_user'] = $user_id;
 		}
 		$settings['read_only']           = ! empty( $_POST['read_only'] );
 		$settings['allow_app_passwords'] = ! empty( $_POST['allow_app_passwords'] );
 		$settings['allow_url_key']       = ! empty( $_POST['allow_url_key'] );
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
+		$settings['helpers']             = ! empty( $_POST['helpers'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
@@ -322,6 +348,8 @@ class TWDB_Settings {
 		self::back( 'log_cleared', 'history' );
 	}
 
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+
 	/**
 	 * Tags allowed in the guide steps (they are written in this plugin, but escaped output is the habit).
 	 *
@@ -384,9 +412,9 @@ class TWDB_Settings {
 			JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
 		);
 
-		$hname = substr( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', 'divi5-' . strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) . (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) ), '-' ), 0, 32 ); // Harness: [A-Za-z0-9_-], max 32.
-		$yaml  = "- insert:\n    - id: mcp-{$hname}\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: {$hname}\n        transport: streamable-http\n        url: {$oauth_url}\n        headers:\n          Authorization: !!js process.env.TWDB_AUTH";
-		$envs  = "# Windows PowerShell\n\$env:TWDB_AUTH = \"Bearer {$raw_key}\"\ndsh web\n\n# Windows, keep it permanently (reopen the terminal afterwards)\nsetx TWDB_AUTH \"Bearer {$raw_key}\"\n\n# macOS / Linux\nexport TWDB_AUTH=\"Bearer {$raw_key}\"\ndsh web";
+		$hname         = substr( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', 'divi5-' . strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) . (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) ), '-' ), 0, 32 ); // Harness: [A-Za-z0-9_-], max 32.
+		$yaml          = "- insert:\n    - id: mcp-{$hname}\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        serverName: {$hname}\n        transport: streamable-http\n        url: {$oauth_url}\n        headers:\n          Authorization: !!js process.env.TWDB_AUTH";
+		$envs          = "# Windows PowerShell\n\$env:TWDB_AUTH = \"Bearer {$raw_key}\"\ndsh web\n\n# Windows, keep it permanently (reopen the terminal afterwards)\nsetx TWDB_AUTH \"Bearer {$raw_key}\"\n\n# macOS / Linux\nexport TWDB_AUTH=\"Bearer {$raw_key}\"\ndsh web";
 		$harness_steps = array(
 			__( 'Open <code>~/.dsh/profiles/web/cordis.patch.yml</code> (Windows: <code>C:\\Users\\YOU\\.dsh\\profiles\\web\\cordis.patch.yml</code>) and add this. The key is not stored in the file: it is read from the <code>TWDB_AUTH</code> environment variable.', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $yaml ) . '</pre>',
 			__( 'Set the key in the same terminal you start Harness from, then start it:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $envs ) . '</pre>',
@@ -394,7 +422,7 @@ class TWDB_Settings {
 		);
 
 		return array(
-			'claude'  => array(
+			'claude'     => array(
 				'label' => 'Claude',
 				'sub'   => 'claude.ai & Desktop',
 				'oauth' => array(
@@ -421,20 +449,20 @@ class TWDB_Settings {
 					__( 'Restart Claude Code and run <code>/mcp</code> to check that it shows as connected. The key stays in your local config file, not in the address.', 'tw-divi-builder' ),
 				),
 			),
-			'chatgpt' => array(
+			'chatgpt'    => array(
 				'label' => 'ChatGPT',
 				'sub'   => 'developer mode',
 				'oauth' => array(
 					__( 'In ChatGPT turn on developer mode and add a custom MCP connector. Menu names change often, so look for the option to add an MCP server by address.', 'tw-divi-builder' ),
-					sprintf( __( 'Paste %s as the address and choose <b>OAuth</b> as the sign-in.', 'tw-divi-builder' ), $o ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>OAuth</b> as the sign-in.', 'tw-divi-builder' ), $o ),
 					$allow,
 				),
 				'key'   => array(
 					__( 'In ChatGPT turn on developer mode and add a custom MCP connector.', 'tw-divi-builder' ),
-					sprintf( __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ),
 				),
 			),
-			'codex'   => array(
+			'codex'      => array(
 				'label' => 'Codex',
 				'sub'   => 'OpenAI',
 				'oauth' => array(
@@ -446,7 +474,7 @@ class TWDB_Settings {
 					__( 'Restart Codex. Needs a Codex version that supports remote (HTTP) MCP servers.', 'tw-divi-builder' ),
 				),
 			),
-			'gemini'  => array(
+			'gemini'     => array(
 				'label' => 'Gemini CLI',
 				'sub'   => 'and Antigravity',
 				'oauth' => array(
@@ -458,7 +486,7 @@ class TWDB_Settings {
 					__( 'Restart Gemini CLI.', 'tw-divi-builder' ),
 				),
 			),
-			'harness' => array(
+			'harness'    => array(
 				'label' => 'DeepSeek Harness',
 				'sub'   => 'dsh',
 				'oauth' => array_merge(
@@ -467,7 +495,7 @@ class TWDB_Settings {
 				),
 				'key'   => $harness_steps,
 			),
-			'other'   => array(
+			'other'      => array(
 				'label' => 'Any MCP app',
 				'sub'   => 'Cursor, Cline, Zed',
 				'oauth' => array(

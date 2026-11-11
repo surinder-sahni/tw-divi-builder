@@ -112,8 +112,9 @@ class TWDB_Tools_Cache {
 		if ( ! TWDB_Divi::available() ) {
 			$notes[] = 'Divi is not active, so only WordPress / page caches were cleared.';
 		}
+		$cleared = implode( ', ', array_merge( $divi, $page ) );
 		return array(
-			'message'     => sprintf( 'Cleared caches%s: %s.', $post_id ? ' for #' . $post_id : '', implode( ', ', array_merge( $divi, $page ) ) ?: 'nothing to clear' ),
+			'message'     => sprintf( 'Cleared caches%s: %s.', $post_id ? ' for #' . $post_id : '', '' !== $cleared ? $cleared : 'nothing to clear' ),
 			'divi'        => $divi,
 			'page_caches' => $page,
 			'notes'       => $notes,

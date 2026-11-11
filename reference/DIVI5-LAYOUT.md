@@ -1,7 +1,6 @@
 ---
 name: divi5-layout
 description: Section, row, column, group and group-carousel structure — flexbox system, responsive stacking, nesting rules and parent-child reference for Divi 5 JSON generation.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Layout Modules (Section, Row, Column, Group)
@@ -174,13 +173,13 @@ with `textAlign`, but center an image/button by centering its **parent column** 
 
 ### Building site chrome — header/footer nav
 
-When you build a header/footer as a Theme Builder layout, **`divi/menu` collapses to a
-hamburger when it sits inside a column** (i.e. not a true full-width context), which looks
-broken on desktop. For a small fixed nav, build the links as individual `divi/link` modules
-(or styled inline `<a>` in a `divi/text` module) inside a column whose layout is a horizontal
-flex row (`layout.desktop.value = {display:"flex", flexDirection:"row", columnGap:..., flexWrap:"wrap"}`).
-They sit inline on desktop and wrap on mobile. Use `divi/menu` only where the nav is genuinely
-full-width / you want the built-in responsive hamburger.
+**The navigation is a real, responsive `divi/menu`** (HOUSE-RULES §6): hamburger below 980px, collapsible
+submenus (`menuMobile.advanced.collapsible: "on"`), full-width panel, ≥44px tap targets, verified at 390px.
+Do **not** build the only navigation from a row of `divi/link` / text links — it merely wraps on mobile and is not
+a mobile menu. A short row of plain links is acceptable only for a footer link list.
+If `divi/menu` collapses to a hamburger on desktop because its column is too narrow, give the menu column
+enough width (logo column `auto` + menu column filling the rest, `justifyContent: space-between`) or use
+`divi/fullwidth-menu` in a fullwidth section; check at 1440 and 390.
 
 ---
 
@@ -567,4 +566,4 @@ def make_equal_row(col_count, children_list, max_width="1280px"):
 
 ---
 
-*DIVI5 Layout Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Layout Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

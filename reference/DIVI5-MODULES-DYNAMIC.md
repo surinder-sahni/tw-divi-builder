@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-dynamic
 description: Source-verified JSON structures for Divi 5 dynamic-content modules — blog, portfolio family, post* (title/content/slider/nav), menu, search, login, sidebar, comments, map, plus the Loop Builder query system. These modules pull from WordPress content on the target site.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Dynamic Content Modules
@@ -207,6 +206,8 @@ Renders a WordPress nav menu with logo + optional cart/search icons. Self-closin
 | Cart / search / hamburger | `cartIcon` / `searchIcon` / `hamburgerMenuIcon` | `advanced.show` + `decoration.font` |
 
 `fullwidth-menu` is the same module for a **fullwidth section**.
+
+> **House rule — the mobile menu must be responsive** (hamburger ≤980px, collapsible submenus, full-width panel with its own background, ≥44px tap targets, logo scaled, no horizontal scroll at 390px): checklist in `DIVI5-HOUSE-RULES.md` §6. Always set `menuMobile.advanced.collapsible: "on"`.
 
 ### Collapsible mobile menu (NEW in 5.16.0 — ✓ render-confirmed 5.16.0)
 
@@ -461,7 +462,7 @@ Output of every module here depends on real WordPress content, so verify on a si
 
 ---
 
-*DIVI5 Dynamic Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Dynamic Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*
 
 ---
 

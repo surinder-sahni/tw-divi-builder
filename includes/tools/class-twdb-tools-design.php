@@ -446,8 +446,8 @@ class TWDB_Tools_Design {
 			} else {
 				$id = self::make_id( '', 'gcid-' );
 			}
-			$exists = isset( $colors[ $id ] );
-			$entry  = $exists ? $colors[ $id ] : array(
+			$exists               = isset( $colors[ $id ] );
+			$entry                = $exists ? $colors[ $id ] : array(
 				'folder'      => '',
 				'usedInPosts' => array(),
 				'order'       => (string) ( ++$max ),
@@ -523,9 +523,9 @@ class TWDB_Tools_Design {
 		if ( ! $in_vars && ! $deletes ) {
 			throw new TWDB_Tool_Error( 'invalid_arguments', 'Pass variables and/or delete_ids.' );
 		}
-		$vars   = TWDB_Divi::get_global_variables();
-		$backup = TWDB_Backups::create( 'global_variables', TWDB_Divi::variables_option(), $vars, 'Global variables', 'before set_global_variables' );
-		$out    = array();
+		$vars    = TWDB_Divi::get_global_variables();
+		$backup  = TWDB_Backups::create( 'global_variables', TWDB_Divi::variables_option(), $vars, 'Global variables', 'before set_global_variables' );
+		$out     = array();
 		$all_ids = array();
 		foreach ( $vars as $type => $items ) {
 			foreach ( (array) $items as $vid => $v ) {

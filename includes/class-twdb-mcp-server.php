@@ -19,6 +19,27 @@ class TWDB_MCP_Server {
 
 	const SUPPORTED_VERSIONS = array( '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05' );
 	const DEFAULT_VERSION    = '2025-06-18';
+	const MAX_BATCH          = 25;
+
+	/**
+	 * Largest request body accepted, in bytes (filter twdb_max_request_bytes).
+	 *
+	 * @return int
+	 */
+	public static function max_body() {
+		return (int) apply_filters( 'twdb_max_request_bytes', 8 * MB_IN_BYTES );
+	}
+
+	/**
+	 * Refuse an oversized body before it is decoded.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	private static function too_large( WP_REST_Request $request ) {
+		$len = (int) $request->get_header( 'content_length' );
+		return $len > self::max_body() || strlen( (string) $request->get_body() ) > self::max_body();
+	}
 
 	/**
 	 * Register routes. Authentication is enforced inside each handler so the
@@ -95,8 +116,11 @@ class TWDB_MCP_Server {
 			return $r;
 		}
 
+		if ( self::too_large( $request ) ) {
+			return self::rpc_error_response( null, -32600, 'Request too large.', 413 );
+		}
 		$raw = $request->get_body();
-		$msg = json_decode( (string) $raw, true );
+		$msg = json_decode( (string) $raw, true, 64 );
 		if ( null === $msg && JSON_ERROR_NONE !== json_last_error() ) {
 			return self::rpc_error_response( null, -32700, 'Parse error: ' . json_last_error_msg(), 400 );
 		}
@@ -107,6 +131,9 @@ class TWDB_MCP_Server {
 		$session = (string) $request->get_header( 'mcp_session_id' );
 
 		if ( wp_is_numeric_array( $msg ) ) {
+			if ( count( $msg ) > (int) apply_filters( 'twdb_max_batch', self::MAX_BATCH ) ) {
+				return self::rpc_error_response( null, -32600, 'Invalid Request: too many messages in one batch.', 413 );
+			}
 			$responses = array();
 			foreach ( $msg as $one ) {
 				$res = self::process_message( $one, $session );
@@ -261,7 +288,8 @@ class TWDB_MCP_Server {
 	 */
 	private static function instructions() {
 		return 'You are connected to a WordPress site through the Tech Webers Divi 5 Builder plugin. '
-			. 'If the user supplies a mockup, Figma, PDF or HTML, call get_divi_reference topic "mockup" first and reproduce their design exactly (native Divi modules, 99% visual match, measured) instead of designing your own. '
+			. 'Always read get_divi_reference topic "house-rules" before writing markup (owner defaults: section side padding 50/30/20px, rows 100% wide, 16px gaps, equal-size cards, native tabs, no look-alike sections, responsive mobile menu). '
+			. 'If the user supplies a mockup, Figma, PDF or HTML, call get_divi_reference topic "mockup" first and reproduce their design exactly (native Divi modules, 99% visual match, measured) instead of designing your own; an uploaded image or HTML file is the specification: copy it exactly and add nothing. '
 			. 'Workflow: 1) call site_info, 2) call get_divi_reference (topic "rules" first, then the topics you need) to learn the Divi 5 block markup, '
 			. '3) call get_design_system and build with its exact $variable(...)$ tokens (never invent gcid-/gvid- ids), '
 			. '4) create_page / update_page with markup wrapped in <!-- wp:divi/placeholder --> ... <!-- /wp:divi/placeholder -->, every block with "builderVersion", '
@@ -298,10 +326,18 @@ class TWDB_MCP_Server {
 		if ( is_wp_error( $auth ) ) {
 			return $auth;
 		}
+		if ( self::too_large( $request ) ) {
+			return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', 'Request too large.' ), 413 );
+		}
 		$name = (string) $request->get_param( 'tool' );
-		$body = json_decode( (string) $request->get_body(), true );
-		if ( null === $body ) {
-			$body = array();
+		$raw  = trim( (string) $request->get_body() );
+		$body = array();
+		if ( '' !== $raw ) {
+			$body = json_decode( $raw, true, 64 );
+			if ( null === $body && JSON_ERROR_NONE !== json_last_error() ) {
+				// Never run a tool with defaults because its arguments could not be read.
+				return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', 'The request body is not valid JSON.' ), 400 );
+			}
 		}
 		$result = TWDB_Tools::call( $name, $body );
 		$status = 200;

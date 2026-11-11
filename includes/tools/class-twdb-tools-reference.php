@@ -1,6 +1,6 @@
 <?php
 /**
- * get_divi_reference tool: serves the bundled divi5-skill docs (MIT, Shashank Gupta / divilove.com).
+ * get_divi_reference tool: serves the bundled Divi 5 reference docs (see THIRD-PARTY-NOTICES.txt).
  *
  * @package TW_Divi_Builder
  */
@@ -24,6 +24,7 @@ class TWDB_Tools_Reference {
 			'plugin-guide'        => array( 'TW-TOOLS-GUIDE.md', 'How this plugin\'s tools map to the Divi 5 workflow (read with "rules").' ),
 			'skill'               => array( 'SKILL.md', 'Overview, mandatory build workflow, critical markup rules, which file to read when.' ),
 			'rules'               => array( 'DIVI5-BASE.md', 'Core block-markup rules, nesting, validation, common mistakes. Read first.' ),
+			'house-rules'         => array( 'DIVI5-HOUSE-RULES.md', 'THE OWNER\'S DEFAULTS - read before writing markup: section/row padding and width, 16px gaps, equal cards, tabs, no look-alike sections, mobile menu, uploaded designs copied exactly.' ),
 			'mockup'              => array( 'DIVI5-MOCKUP-FIDELITY.md', 'USER SUPPLIED A MOCKUP / FIGMA / PDF / HTML: build it exactly (99% target) with native modules, then measure and fix. Read this instead of design-process.' ),
 			'design-process'      => array( 'DIVI5-DESIGN-PROCESS.md', 'Discovery questions, page planning and approval before markup.' ),
 			'page-from-html'      => array( 'DIVI5-PAGE-FROM-HTML.md', 'Design a new page as HTML first, then compose it in Divi.' ),
@@ -59,14 +60,36 @@ class TWDB_Tools_Reference {
 				'name'         => 'get_divi_reference',
 				'group'        => 'site',
 				'title'        => 'Divi 5 reference docs',
-				'description'  => 'Returns the bundled Divi 5 authoring reference (divi5-skill v0.7.3 for Divi 5.16, MIT, by Shashank Gupta / divilove.com) so you can write valid Divi 5 block markup. Call with topic "index" to list topics, then "rules" (DIVI5-BASE) before writing any markup. Use "search" to return only the sections of a topic that mention a term, and offset/max_chars to page through long topics.',
+				'description'  => 'Returns the bundled Divi 5 authoring reference (for Divi 5.16) so you can write valid Divi 5 block markup. Call with topic "index" to list topics, then "rules" (DIVI5-BASE) before writing any markup. Use "search" to return only the sections of a topic that mention a term, and offset/max_chars to page through long topics.',
 				'input_schema' => array(
 					'type'       => 'object',
 					'properties' => array(
-						'topic'     => TWDB_Tools::prop( 'string', 'Topic key, or "index" to list all topics.', array( 'enum' => array_merge( array( 'index' ), array_keys( self::topics() ) ), 'default' => 'index' ) ),
+						'topic'     => TWDB_Tools::prop(
+							'string',
+							'Topic key, or "index" to list all topics.',
+							array(
+								'enum'    => array_merge( array( 'index' ), array_keys( self::topics() ) ),
+								'default' => 'index',
+							)
+						),
 						'search'    => TWDB_Tools::prop( 'string', 'Optional term: return only "##" sections containing it (case-insensitive). With topic "index", searches all topics.' ),
-						'offset'    => TWDB_Tools::prop( 'integer', 'Character offset to start from (for paging).', array( 'minimum' => 0, 'default' => 0 ) ),
-						'max_chars' => TWDB_Tools::prop( 'integer', 'Maximum characters to return (default 40000, max 120000).', array( 'minimum' => 1000, 'maximum' => 120000, 'default' => 40000 ) ),
+						'offset'    => TWDB_Tools::prop(
+							'integer',
+							'Character offset to start from (for paging).',
+							array(
+								'minimum' => 0,
+								'default' => 0,
+							)
+						),
+						'max_chars' => TWDB_Tools::prop(
+							'integer',
+							'Maximum characters to return (default 40000, max 120000).',
+							array(
+								'minimum' => 1000,
+								'maximum' => 120000,
+								'default' => 40000,
+							)
+						),
 					),
 				),
 				'callback'     => array( __CLASS__, 'get_reference' ),
@@ -131,9 +154,9 @@ class TWDB_Tools_Reference {
 				);
 			}
 			return array(
-				'source'  => 'divi5-skill v0.7.3 (Divi 5.16) by Shashank Gupta, divilove.com - MIT License. https://github.com/divilovewp/divi5-skill',
-				'topics'  => $list,
-				'advice'  => 'Read "rules" first, then "layout", "styling" and the module topics you need. Use "connect" for token discipline.',
+				'source' => 'Bundled Divi 5 reference (Divi 5.16), Tech Webers Divi 5 MCP Builder by Deepak Juneja - https://www.techwebers.com/',
+				'topics' => $list,
+				'advice' => 'Read "rules" first, then "layout", "styling" and the module topics you need. Use "connect" for token discipline.',
 			);
 		}
 
@@ -167,7 +190,7 @@ class TWDB_Tools_Reference {
 			'offset'      => $offset,
 			'next_offset' => $next < $total ? $next : null,
 			'content'     => '' === $chunk ? '(no matching content)' : $chunk,
-			'license'     => 'divi5-skill by Shashank Gupta (divilove.com), MIT License',
+			'license'     => 'MIT License (see reference/LICENSE-reference-docs.txt)',
 		);
 	}
 }

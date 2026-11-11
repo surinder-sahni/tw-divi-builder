@@ -1,7 +1,6 @@
 ---
 name: divi5-styling
 description: All decoration properties for Divi 5 JSON — background, gradients (incl. gradient variables), spacing, border, typography, text effects (gradient/image fill, stroke), sizing, position, z-index, overflow, global color/variable tokens, opacity, and HTML attributes.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Styling Properties
@@ -1202,7 +1201,7 @@ def html_attr(attr_name, attr_value, label=''):
 
 ---
 
-*DIVI5 Styling Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Styling Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*
 
 ---
 

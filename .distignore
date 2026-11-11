@@ -1,0 +1,9 @@
+/.git
+/.github
+/tests
+/phpcs.xml.dist
+/.distignore
+/SECURITY-AUDIT.md
+/SECURITY-FIXES.md
+/SECURITY-TEST-REPORT.md
+/WORDPRESS-ORG-READINESS.md

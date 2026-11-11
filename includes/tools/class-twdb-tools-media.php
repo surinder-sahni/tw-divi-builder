@@ -76,6 +76,34 @@ class TWDB_Tools_Media {
 	}
 
 	/**
+	 * upload_mimes during an import: keep only passive media and document types.
+	 *
+	 * @param array $mimes Allowed types (ext regex => mime).
+	 * @return array
+	 */
+	public static function restrict_mimes( $mimes ) {
+		$out = array();
+		foreach ( (array) $mimes as $ext => $mime ) {
+			$mime = (string) $mime;
+			$ok   = 0 === strpos( $mime, 'image/' ) || 0 === strpos( $mime, 'audio/' ) || 0 === strpos( $mime, 'video/' )
+				|| in_array( $mime, array( 'application/pdf', 'text/plain', 'text/csv', 'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint' ), true )
+				|| 0 === strpos( $mime, 'application/vnd.openxmlformats-officedocument.' )
+				|| 0 === strpos( $mime, 'application/vnd.oasis.opendocument.' );
+			// Active or script-capable formats stay out even if another plugin allowed them.
+			if ( $ok && ! preg_match( '/svg|xml|html|javascript|x-shockwave|x-php/i', $mime ) ) {
+				$out[ $ext ] = $mime;
+			}
+		}
+		/**
+		 * Filter the file types upload_media_from_url accepts.
+		 *
+		 * @param array $out   Allowed types.
+		 * @param array $mimes Types the user could otherwise upload.
+		 */
+		return apply_filters( 'twdb_import_mimes', $out, $mimes );
+	}
+
+	/**
 	 * Tool: upload_media_from_url.
 	 *
 	 * @param array $args Args.
@@ -84,10 +112,18 @@ class TWDB_Tools_Media {
 	 */
 	public static function upload( $args ) {
 		$url = esc_url_raw( trim( (string) $args['url'] ), array( 'http', 'https' ) );
-		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+		if ( '' === $url || strlen( $url ) > 2048 ) {
 			throw new TWDB_Tool_Error( 'invalid_arguments', 'URL must be a public http(s) address.' );
 		}
+		$chk = TWDB_Security::check_url( $url );
+		if ( is_wp_error( $chk ) ) {
+			throw new TWDB_Tool_Error( 'invalid_arguments', 'URL refused: ' . $chk->get_error_message() );
+		}
 		if ( ! empty( $args['attach_to'] ) ) {
+			$parent = get_post( (int) $args['attach_to'] );
+			if ( ! $parent || 'attachment' === $parent->post_type ) {
+				throw new TWDB_Tool_Error( 'not_found', 'attach_to must be an existing post or page.' );
+			}
 			TWDB_Tools::need( 'edit_post', (int) $args['attach_to'] );
 		}
 
@@ -117,17 +153,20 @@ class TWDB_Tools_Media {
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
-		$tmp = download_url( $url, 60 );
+		if ( ! TWDB_Security::rate_ok( 'media_import', 100, HOUR_IN_SECONDS ) ) {
+			throw new TWDB_Tool_Error( 'rate_limited', 'Too many media imports in the last hour. Try again later.' );
+		}
+
+		// Server-side fetch of a client-chosen URL: every hop is checked against private / link-local / metadata
+		// addresses, redirects are re-validated, the connection is pinned to the checked address and the
+		// download is capped while streaming.
+		$max = (int) apply_filters( 'twdb_max_upload_bytes', 25 * MB_IN_BYTES );
+		$tmp = TWDB_Security::download( $url, $max, 60 );
 		if ( is_wp_error( $tmp ) ) {
 			throw new TWDB_Tool_Error( 'download_failed', 'Could not download the file: ' . $tmp->get_error_message() );
 		}
-		$max = (int) apply_filters( 'twdb_max_upload_bytes', 25 * MB_IN_BYTES );
-		if ( filesize( $tmp ) > $max ) {
-			wp_delete_file( $tmp );
-			throw new TWDB_Tool_Error( 'too_large', 'The file is larger than ' . size_format( $max ) . '.' );
-		}
 
-		$name = ! empty( $args['filename'] ) ? sanitize_file_name( $args['filename'] ) : sanitize_file_name( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		$name = ! empty( $args['filename'] ) ? sanitize_file_name( wp_basename( (string) $args['filename'] ) ) : sanitize_file_name( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
 		if ( '' === $name || false === strpos( $name, '.' ) ) {
 			// Derive an extension from the real file type.
 			$mime = function_exists( 'wp_get_image_mime' ) ? wp_get_image_mime( $tmp ) : false;
@@ -140,7 +179,7 @@ class TWDB_Tools_Media {
 			$name = ( '' !== $name ? $name : 'image' ) . '.' . $ext;
 		}
 
-		$file = array(
+		$file      = array(
 			'name'     => $name,
 			'tmp_name' => $tmp,
 		);
@@ -151,7 +190,13 @@ class TWDB_Tools_Media {
 		if ( ! empty( $args['caption'] ) ) {
 			$post_data['post_excerpt'] = sanitize_text_field( $args['caption'] );
 		}
+		// Only media / document types, whatever the acting user could upload by hand (an administrator may
+		// otherwise upload .html, .js or other active content). Contents are checked by WordPress against the
+		// extension (wp_check_filetype_and_ext).
+		$restrict = array( __CLASS__, 'restrict_mimes' );
+		add_filter( 'upload_mimes', $restrict, 999 );
 		$id = media_handle_sideload( $file, ! empty( $args['attach_to'] ) ? (int) $args['attach_to'] : 0, null, $post_data );
+		remove_filter( 'upload_mimes', $restrict, 999 );
 		if ( is_wp_error( $id ) ) {
 			if ( file_exists( $tmp ) ) {
 				wp_delete_file( $tmp );

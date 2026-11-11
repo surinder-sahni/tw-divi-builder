@@ -21,6 +21,7 @@ class TWDB_Frontend {
 	 */
 	public static function init() {
 		add_action( 'wp_head', array( __CLASS__, 'print_css' ), 999 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_helpers' ), 20 );
 		add_filter( 'posts_results', array( __CLASS__, 'preview_posts_results' ), 10, 2 );
 		add_action( 'send_headers', array( __CLASS__, 'preview_headers' ) );
 		add_filter( 'redirect_canonical', array( __CLASS__, 'preview_no_canonical' ), 1 );
@@ -48,6 +49,22 @@ class TWDB_Frontend {
 	}
 
 	/**
+	 * Small helper CSS/JS used by the AI skill: button hover guard, equal-height cards, custom tabs.
+	 * Switch off under Settings > Access settings.
+	 */
+	public static function enqueue_helpers() {
+		$settings = TWDB_Settings::get();
+		if ( isset( $settings['helpers'] ) && ! $settings['helpers'] ) {
+			return;
+		}
+		if ( function_exists( 'et_core_is_fb_enabled' ) && et_core_is_fb_enabled() ) {
+			return; // Not inside the Visual Builder.
+		}
+		wp_enqueue_style( 'twdb-helpers', TWDB_URL . 'assets/twdb-helpers.css', array(), TWDB_VERSION );
+		wp_enqueue_script( 'twdb-tabs', TWDB_URL . 'assets/twdb-tabs.js', array(), TWDB_VERSION, true );
+	}
+
+	/**
 	 * Print plugin CSS (site-wide) and, when Divi is not active, per-page CSS.
 	 */
 	public static function print_css() {
@@ -71,7 +88,12 @@ class TWDB_Frontend {
 	 */
 	public static function safe_css( $css ) {
 		$css = wp_strip_all_tags( (string) $css );
-		return str_ireplace( array( '</style', '<style', '<script', '</script' ), '', $css );
+		// Repeat until stable so that nested fragments cannot reassemble a closing tag.
+		do {
+			$before = $css;
+			$css    = str_ireplace( array( '</style', '<style', '<script', '</script' ), '', $css );
+		} while ( $before !== $css );
+		return $css;
 	}
 
 	/* -------------------- Signed previews -------------------- */
@@ -171,7 +193,7 @@ class TWDB_Frontend {
 			return;
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true ); // WP Super Cache, W3TC, WP Rocket and others.
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared constant read by WP Super Cache, W3TC, WP Rocket and others.
 		}
 		do_action( 'litespeed_control_set_nocache', 'twdb preview' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache API.
 		nocache_headers();

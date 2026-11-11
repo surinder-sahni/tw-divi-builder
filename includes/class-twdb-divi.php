@@ -2,7 +2,7 @@
 /**
  * Divi detection and Divi 5 storage helpers.
  *
- * Storage locations follow the divi5-skill docs (DIVI5-PRESETS, DIVI5-STYLING,
+ * Storage locations follow the bundled reference docs (DIVI5-PRESETS, DIVI5-STYLING,
  * DIVI5-MODULES-DYNAMIC) and observed Divi 5 option layouts:
  *  - Global colors:    et_get_option( 'et_global_data' )['global_colors']
  *  - Global variables: option 'et_divi_global_variables' grouped by type
@@ -158,7 +158,8 @@ class TWDB_Divi {
 		$data = function_exists( 'et_get_option' ) ? et_get_option( 'et_global_data' ) : array();
 		if ( is_string( $data ) ) {
 			$decoded = json_decode( $data, true );
-			$data    = is_array( $decoded ) ? $decoded : maybe_unserialize( $data );
+			// Never instantiate objects from stored data (PHP object injection).
+			$data = is_array( $decoded ) ? $decoded : ( is_serialized( $data ) ? @unserialize( trim( $data ), array( 'allowed_classes' => false ) ) : $data ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- allowed_classes=false; corrupt data falls through to the empty default.
 		}
 		return ( is_array( $data ) && isset( $data['global_colors'] ) && is_array( $data['global_colors'] ) ) ? $data['global_colors'] : array();
 	}
@@ -402,7 +403,15 @@ class TWDB_Divi {
 	 * @return string
 	 */
 	public static function color_token( $id ) {
-		return '$variable(' . wp_json_encode( array( 'type' => 'color', 'value' => array( 'name' => $id, 'settings' => new stdClass() ) ) ) . ')$';
+		return '$variable(' . wp_json_encode(
+			array(
+				'type'  => 'color',
+				'value' => array(
+					'name'     => $id,
+					'settings' => new stdClass(),
+				),
+			)
+		) . ')$';
 	}
 
 	/**
@@ -414,6 +423,14 @@ class TWDB_Divi {
 	 */
 	public static function variable_token( $id, $type ) {
 		$t = 'gradients' === $type ? 'gradient' : 'content';
-		return '$variable(' . wp_json_encode( array( 'type' => $t, 'value' => array( 'name' => $id, 'settings' => new stdClass() ) ) ) . ')$';
+		return '$variable(' . wp_json_encode(
+			array(
+				'type'  => $t,
+				'value' => array(
+					'name'     => $id,
+					'settings' => new stdClass(),
+				),
+			)
+		) . ')$';
 	}
 }

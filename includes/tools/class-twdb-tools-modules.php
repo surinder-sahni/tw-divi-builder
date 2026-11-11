@@ -29,7 +29,10 @@ class TWDB_Tools_Modules {
 		$id   = TWDB_Tools::prop( 'integer', 'Page/post ID.', array( 'minimum' => 1 ) );
 		$path = array(
 			'type'  => 'array',
-			'items' => array( 'type' => 'integer', 'minimum' => 0 ),
+			'items' => array(
+				'type'    => 'integer',
+				'minimum' => 0,
+			),
 		);
 
 		return array(
@@ -346,8 +349,8 @@ class TWDB_Tools_Modules {
 					array_splice( $sibs, $idx, 1 );
 					if ( 'move' === $kind ) {
 						unset( $sibs );
-						$to    = array_map( 'intval', (array) ( isset( $op['to_parent'] ) ? $op['to_parent'] : array() ) );
-						$dest  = &self::siblings( $blocks, $to );
+						$to   = array_map( 'intval', (array) ( isset( $op['to_parent'] ) ? $op['to_parent'] : array() ) );
+						$dest = &self::siblings( $blocks, $to );
 						if ( null === $dest ) {
 							throw new TWDB_Tool_Error( 'not_found', sprintf( 'Op #%d (move): destination parent does not exist.', $num ) );
 						}
@@ -379,7 +382,12 @@ class TWDB_Tools_Modules {
 		}
 
 		$backup_id = TWDB_Backups::backup_post( $post->ID, 'before edit_page_modules (' . count( $ops ) . ' op(s))' );
-		$r         = TWDB_Tools_Pages::safe_update_post( array( 'ID' => $post->ID, 'post_content' => $markup ) );
+		$r         = TWDB_Tools_Pages::safe_update_post(
+			array(
+				'ID'           => $post->ID,
+				'post_content' => $markup,
+			)
+		);
 		if ( is_wp_error( $r ) ) {
 			throw new TWDB_Tool_Error( 'save_failed', $r->get_error_message() );
 		}

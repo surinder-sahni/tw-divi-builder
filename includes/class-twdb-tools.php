@@ -204,7 +204,11 @@ class TWDB_Tools {
 		} catch ( TWDB_Tool_Error $e ) {
 			$result = self::fail( $e->error_code, $e->getMessage(), $e->data );
 		} catch ( Throwable $e ) {
-			$result = self::fail( 'internal_error', 'The tool failed: ' . $e->getMessage() );
+			// Details (paths, SQL, stack) stay on the server; the client gets a generic message.
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+				error_log( sprintf( '[tw-divi-builder] %s failed: %s in %s:%d', $name, $e->getMessage(), $e->getFile(), $e->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug log only, when WP_DEBUG_LOG is on.
+			}
+			$result = self::fail( 'internal_error', 'The tool failed with an internal error. An administrator can find details in the PHP error log when WP_DEBUG_LOG is enabled.' );
 		}
 
 		return self::log_result( $tool, $args, $result );

@@ -39,8 +39,8 @@ $twdb_messages = array(
 	'selftest'      => __( 'Self-test finished. Results are below.', 'tw-divi-builder' ),
 	'conn_revoked'  => __( 'Connection ended. The app has to sign in again to come back.', 'tw-divi-builder' ),
 );
-$twdb_fmt = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-$twdb_post = esc_url( admin_url( 'admin-post.php' ) );
+$twdb_fmt      = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+$twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 ?>
 <div class="wrap twdb-wrap">
 	<h1><?php esc_html_e( 'Divi 5 MCP Builder', 'tw-divi-builder' ); ?></h1>
@@ -256,6 +256,10 @@ $twdb_post = esc_url( admin_url( 'admin-post.php' ) );
 					</td>
 				</tr>
 				<tr>
+					<th scope="row"><?php esc_html_e( 'Helper CSS and JS', 'tw-divi-builder' ); ?></th>
+					<td><label><input type="checkbox" name="helpers" value="1" <?php checked( ! isset( $settings['helpers'] ) || ! empty( $settings['helpers'] ) ); ?> /> <?php esc_html_e( 'Load a few KB of front-end helpers the AI skill relies on: buttons never change letter-spacing on hover, equal-height card rows (class twdb-equal-cards) and custom tabs made of buttons and rows (classes twdb-tabs / twdb-tab-btn / twdb-tab-panel). Leave on unless you use your own CSS for these.', 'tw-divi-builder' ); ?></label></td>
+				</tr>
+				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="allow_app_passwords" value="1" <?php checked( ! empty( $settings['allow_app_passwords'] ) ); ?> /> <?php esc_html_e( 'Also accept WordPress Application Passwords (Basic auth). Requests then run as that user.', 'tw-divi-builder' ); ?></label></td>
 				</tr>
@@ -335,7 +339,13 @@ $twdb_post = esc_url( admin_url( 'admin-post.php' ) );
 	<?php endif; ?>
 
 	<p class="description" style="margin-top:24px;">
-		<?php esc_html_e( 'Bundled Divi 5 reference docs: divi5-skill by Shashank Gupta (divilove.com), MIT License. The sign-in server is adapted from Wiplink by The Imperfect Mind (divilove.com), GPLv2 or later.', 'tw-divi-builder' ); ?>
+		<?php
+		printf(
+			/* translators: %s: link to the developer's website */
+			esc_html__( 'Developed by Deepak Juneja, %s. Third-party licences: see THIRD-PARTY-NOTICES.txt in the plugin folder.', 'tw-divi-builder' ),
+			'<a href="' . esc_url( 'https://www.techwebers.com/' ) . '" target="_blank" rel="noopener">www.techwebers.com</a>'
+		);
+		?>
 	</p>
 </div>
 <style>
@@ -353,8 +363,14 @@ $twdb_post = esc_url( admin_url( 'admin-post.php' ) );
 (function(){
 	var ai='claude', method='<?php echo $oauth_on ? 'oauth' : 'key'; ?>';
 	try{ if(window.localStorage){ ai=localStorage.getItem('twdb_ai')||ai; var m=localStorage.getItem('twdb_method'); if(m){method=m;} } }catch(e){}
-	<?php if ( ! $oauth_on ) : ?>method='key';<?php endif; ?>
-	<?php if ( $new ) : ?>method='key';<?php endif; ?>
+	<?php
+	if ( ! $oauth_on ) :
+		?>
+		method='key';<?php endif; ?>
+	<?php
+	if ( $new ) :
+		?>
+		method='key';<?php endif; ?>
 	function paint(){
 		document.querySelectorAll('#twdb-ai-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-ai')===ai);});
 		document.querySelectorAll('#twdb-method-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-method')===method);});

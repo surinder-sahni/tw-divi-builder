@@ -1,7 +1,6 @@
 ---
 name: divi5-wordpress
 description: WordPress REST API integration for Divi 5 — required meta fields, application passwords, mu-plugin setup, canvas creation, and page create/delete workflows.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — WordPress Integration
@@ -308,4 +307,4 @@ m('canvas-portal', {
 
 ---
 
-*DIVI5 WordPress Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 WordPress Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

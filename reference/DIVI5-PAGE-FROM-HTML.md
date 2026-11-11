@@ -77,6 +77,7 @@ The mechanism is the one the Figma route already proved: a **picture** carries c
 - **Body copy 45–75ch.** State `max-width` on paragraphs in `ch`.
 - **Cards are opt-in.** A column with a background is a column. Draw a card only where the
   design has one, and never a card inside a card.
+- **No look-alike sections:** never two sections with the same structure + styling, never two card grids in a row (HOUSE-RULES §5). Apply the house layout defaults (HOUSE-RULES §1: section padding 50/30/20px, rows 100%, 16px gaps) to the page you compose.
 - **Buttons:** one filled primary, at most one ghost beside it. Every button gets a hover.
 - **Photographs at a stated box** (`width`, `height`, `object-fit: cover`). The box IS the
   design; the photograph is cropped to it.

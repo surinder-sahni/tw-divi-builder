@@ -95,6 +95,9 @@ class TWDB_Tools_Site {
 		$active  = (array) get_option( 'active_plugins', array() );
 		$plugins = array();
 		$all     = get_plugins();
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			$active = array(); // The plugin inventory is for users who manage plugins.
+		}
 		foreach ( $active as $file ) {
 			if ( isset( $all[ $file ] ) ) {
 				$plugins[] = array(
@@ -120,7 +123,7 @@ class TWDB_Tools_Site {
 		$settings = TWDB_Settings::get();
 		$divi     = TWDB_Divi::status();
 		return array(
-			'site'             => array(
+			'site'            => array(
 				'name'       => get_bloginfo( 'name' ),
 				'tagline'    => get_bloginfo( 'description' ),
 				'home_url'   => home_url( '/' ),
@@ -129,41 +132,47 @@ class TWDB_Tools_Site {
 				'timezone'   => wp_timezone_string(),
 				'permalinks' => (string) get_option( 'permalink_structure' ),
 			),
-			'versions'         => array(
+			'versions'        => array(
 				'wordpress' => $wp_version,
-				'php'       => PHP_VERSION,
+				'php'       => current_user_can( 'manage_options' ) ? PHP_VERSION : '',
 				'plugin'    => TWDB_VERSION,
 			),
-			'divi'             => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
-			'theme'            => array(
+			'divi'            => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
+			'theme'           => array(
 				'name'     => $theme->get( 'Name' ),
 				'version'  => $theme->get( 'Version' ),
 				'template' => $theme->get_template(),
 				'is_child' => (bool) $theme->parent(),
 			),
-			'active_plugins'   => $plugins,
-			'reading'          => array(
-				'show_on_front'  => get_option( 'show_on_front' ),
-				'front_page'     => $front ? array( 'id' => $front, 'title' => html_entity_decode( get_the_title( $front ), ENT_QUOTES, 'UTF-8' ) ) : null,
-				'posts_page'     => $posts ? array( 'id' => $posts, 'title' => html_entity_decode( get_the_title( $posts ), ENT_QUOTES, 'UTF-8' ) ) : null,
+			'active_plugins'  => $plugins,
+			'reading'         => array(
+				'show_on_front' => get_option( 'show_on_front' ),
+				'front_page'    => $front ? array(
+					'id'    => $front,
+					'title' => html_entity_decode( get_the_title( $front ), ENT_QUOTES, 'UTF-8' ),
+				) : null,
+				'posts_page'    => $posts ? array(
+					'id'    => $posts,
+					'title' => html_entity_decode( get_the_title( $posts ), ENT_QUOTES, 'UTF-8' ),
+				) : null,
 			),
-			'menu_locations'   => $locs,
-			'seo_plugin'       => self::seo_plugin(),
-			'acting_user'      => array(
-				'id'             => $user->ID,
-				'login'          => $user->user_login,
-				'roles'          => array_values( $user->roles ),
-				'unfiltered_html' => current_user_can( 'unfiltered_html' ),
-				'manage_options' => current_user_can( 'manage_options' ),
+			'menu_locations'  => $locs,
+			'seo_plugin'      => self::seo_plugin(),
+			'acting_user'     => array(
+				'id'                 => $user->ID,
+				'login'              => $user->user_login,
+				'roles'              => array_values( $user->roles ),
+				'unfiltered_html'    => current_user_can( 'unfiltered_html' ),
+				'manage_options'     => current_user_can( 'manage_options' ),
 				'edit_theme_options' => current_user_can( 'edit_theme_options' ),
-				'upload_files'   => current_user_can( 'upload_files' ),
-				'publish_pages'  => current_user_can( 'publish_pages' ),
+				'upload_files'       => current_user_can( 'upload_files' ),
+				'publish_pages'      => current_user_can( 'publish_pages' ),
 			),
-			'plugin_settings'  => array(
+			'plugin_settings' => array(
 				'read_only'      => (bool) $settings['read_only'],
 				'enabled_groups' => array_values( (array) $settings['groups'] ),
 			),
-			'notes'            => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
+			'notes'           => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
 		);
 	}
 
@@ -238,10 +247,10 @@ class TWDB_Tools_Site {
 			$notes[] = 'The homepage currently shows latest posts, so the posts page only takes effect once a static front page is set.';
 		}
 		return array(
-			'message'       => $id ? sprintf( 'Posts page is now #%d "%s".', $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : 'Posts page unset.',
-			'before'        => $before,
+			'message'        => $id ? sprintf( 'Posts page is now #%d "%s".', $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : 'Posts page unset.',
+			'before'         => $before,
 			'posts_page_url' => $id ? get_permalink( $id ) : null,
-			'notes'         => $notes,
+			'notes'          => $notes,
 		);
 	}
 }

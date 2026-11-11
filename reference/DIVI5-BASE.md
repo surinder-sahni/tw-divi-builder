@@ -1,7 +1,6 @@
 ---
 name: divi5-base
 description: Core rules, nesting hierarchy, common mistakes and validation checklist for Divi 5 JSON generation. Always attach this file alongside any other DIVI5 skill files.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Base Rules
@@ -358,11 +357,18 @@ slider/slide, pricing-table, signup, login, contact-form submit, payment-button)
 ```
 - If the design really wants letter-spacing (e.g. `"1px"` on an uppercase button), write `"1px"` in BOTH `value` and `hover`.
 - Repeat the hover letterSpacing on every breakpoint you style (`tablet`, `phone`) that states a letterSpacing.
+- The plugin's helper CSS (Access settings → Helper CSS and JS, on by default) also forces `letter-spacing: 0` on every button hover, so existing pages are covered too; add the class `twdb-keep-ls` to a button that must keep spacing.
 - If a page still shows spacing on hover after this, the source is a preset or the Customizer: check `list_presets`
   for a button preset's `…font.font.{bp}.hover.letterSpacing`, or reset it with `set_custom_css`:
   `.et_pb_button:hover,.et_pb_button_module_wrapper .et_pb_button:hover{letter-spacing:0 !important}`
   (only when buttons rest at 0). The plugin's validator warns when a button has no hover `letterSpacing`
   or a hover value that differs from the resting one.
+
+### House Defaults (owner's rules) — state them on every page
+Section left/right padding `50px` desktop / `30px` tablet / `20px` phone; row `width` and `maxWidth` `100%`; row
+`columnGap` + `rowGap` `16px`; column/group `rowGap` `16px`; cards in a row equal size (`twdb-equal-cards`);
+native tabs unless a panel needs columns; never two look-alike sections; a responsive `divi/menu`. Exact JSON and
+reasons: `DIVI5-HOUSE-RULES.md`. A supplied design overrides any value it states.
 
 ### Missing `settings: {}` in Variable References
 ❌ `$variable({"type":"color","value":{"name":"gcid-primary-color"}})$`
@@ -555,4 +561,4 @@ deploy until every line passes.** A failure here means rework, not a warning.
 
 ---
 
-*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

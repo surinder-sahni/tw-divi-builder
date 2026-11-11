@@ -119,8 +119,14 @@ class TWDB_Backups {
 				'orderby'        => 'ID',
 				'order'          => 'DESC',
 				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					array( 'key' => '_twdb_kind', 'value' => $kind ),
-					array( 'key' => '_twdb_object', 'value' => $object ),
+					array(
+			'key'   => '_twdb_kind',
+			'value' => $kind,
+				),
+					array(
+				'key'   => '_twdb_object',
+				'value' => $object,
+				),
 				),
 			)
 		);
@@ -140,12 +146,18 @@ class TWDB_Backups {
 	public static function list_backups( $kind = '', $object = '', $limit = 50 ) {
 		$mq = array();
 		if ( $kind ) {
-			$mq[] = array( 'key' => '_twdb_kind', 'value' => $kind );
+			$mq[] = array(
+				'key'   => '_twdb_kind',
+				'value' => $kind,
+			);
 		}
 		if ( '' !== $object ) {
-			$mq[] = array( 'key' => '_twdb_object', 'value' => (string) $object );
+			$mq[] = array(
+				'key'   => '_twdb_object',
+				'value' => (string) $object,
+			);
 		}
-		$q   = array(
+		$q = array(
 			'post_type'      => self::POST_TYPE,
 			'post_status'    => 'private',
 			'posts_per_page' => max( 1, min( 200, (int) $limit ) ),

@@ -1,19 +1,23 @@
 # Mockup Fidelity — build EXACTLY what the user supplied (Divi 5 native modules)
 
 > **Read this INSTEAD of the discovery / plan / "design it as HTML first" route whenever the user
-> supplies a design:** a mockup image, a Figma link or export, a PDF, or HTML/CSS. Their design IS
+> supplies a design:** an **uploaded or pasted mockup image, HTML file or HTML/CSS**, a Figma link or export, or a PDF. Their design IS
 > the specification. You are a translator, not a designer.
 >
 > Target: **99% visual match at every supplied breakpoint, built from Divi's native modules.**
 > "99%" is something you MEASURE (≤ 1% pixel difference, §7), never something you claim.
 
-This file is written by the plugin author, not part of divi5-skill. Where it disagrees with another
+This file is written by the plugin author, not part of the general reference docs. Where it disagrees with another
 topic (DESIGN-PROCESS discovery / approval gate, PAGE-FROM-HTML "design it yourself", CONNECT
 "match a reference… rebuild in the user's own tokens"), **this file wins while a design is supplied.**
 
 ---
 
 ## 1. The contract (what "strictly follow" means)
+
+**Copy the design exactly and add NOTHING from your side.** No extra section, heading, line of copy, tagline,
+badge, icon, image, divider, shadow, gradient, animation or hover effect. Nothing removed, reordered or
+"improved". If something looks wrong, build it as shown and mention it in the report.
 
 DO:
 - Keep **every** section, in the same order, with the same copy (words, case, punctuation, line breaks).
@@ -34,6 +38,12 @@ DO NOT:
 - Ask discovery questions about brand, audience, goals. The design already answers them.
 - Wait for plan approval. Post the **Design Inventory** (§2) and carry on, **unless** a blocking gap
   needs the user (see §2 "Blockers").
+
+**House rules in this mode** (`DIVI5-HOUSE-RULES.md`): the design's own values always win. The layout defaults
+(section side padding 50/30/20px, rows 100% wide, 16px gaps) only fill what the design does not state — typically
+tablet/phone padding, row width when no container is shown, and gaps when none are drawn. The "no look-alike
+sections" rule and the equal-cards / mobile-menu recipes are for pages YOU design; they never change what a supplied
+design shows (if the design has equal cards or a mobile menu, use the recipes to BUILD them).
 
 House rules that still apply on top of the design (they are bugs, not style):
 - Buttons never change letter-spacing on hover — write the same `letterSpacing` in resting and hover
