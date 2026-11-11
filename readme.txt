@@ -1,5 +1,5 @@
 === Tech Webers MCP Builder for Divi 5 ===
-Contributors: deepakjuneja
+Contributors: deepak-juneja
 Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
