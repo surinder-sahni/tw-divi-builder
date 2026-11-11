@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-content
 description: Confirmed JSON structures for Divi 5 content modules — heading, text, button, image, blurb, CTA, testimonial, team-member, link (with menu loop), icon, icon-list, divider, code, and fullwidth-header.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Content Modules
@@ -920,4 +919,4 @@ DIVI5-MODULES-WOOCOMMERCE.md.
 
 ---
 
-*DIVI5 Content Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Content Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

@@ -41,7 +41,14 @@ class TWDB_Tools_Pages {
 			'status'   => TWDB_Tools::prop( 'string', 'Filter by status (default: any non-trashed).', array( 'enum' => array( 'any', 'publish', 'draft', 'pending', 'private', 'future', 'trash' ) ) ),
 			'search'   => TWDB_Tools::prop( 'string', 'Search term (title/content).' ),
 			'parent'   => TWDB_Tools::prop( 'integer', 'Only children of this page ID (0 = top level).', array( 'minimum' => 0 ) ),
-			'per_page' => TWDB_Tools::prop( 'integer', 'Results per page (1-100, default 50).', array( 'minimum' => 1, 'maximum' => 100 ) ),
+			'per_page' => TWDB_Tools::prop(
+				'integer',
+				'Results per page (1-100, default 50).',
+				array(
+					'minimum' => 1,
+					'maximum' => 100,
+				)
+			),
 			'page'     => TWDB_Tools::prop( 'integer', 'Page number (default 1).', array( 'minimum' => 1 ) ),
 		);
 
@@ -113,17 +120,17 @@ class TWDB_Tools_Pages {
 					'type'       => 'object',
 					'required'   => array( 'title' ),
 					'properties' => array(
-						'title'               => TWDB_Tools::prop( 'string', 'Title.', array( 'minLength' => 1 ) ),
-						'content'             => $content,
-						'status'              => $status,
-						'slug'                => TWDB_Tools::prop( 'string', 'URL slug.' ),
-						'parent'              => TWDB_Tools::prop( 'integer', 'Parent page ID.', array( 'minimum' => 0 ) ),
-						'template'            => $template,
-						'post_type'           => TWDB_Tools::prop( 'string', 'page (default), post or project.', array( 'enum' => array_values( array_intersect( array( 'page', 'post', 'project' ), self::allowed_types() ) ) ) ),
-						'excerpt'             => TWDB_Tools::prop( 'string', 'Excerpt.' ),
-						'menu_order'          => TWDB_Tools::prop( 'integer', 'Menu order.' ),
-						'auto_wrap'           => TWDB_Tools::prop( 'boolean', 'Wrap the markup in divi/placeholder if missing (default false).' ),
-						'allow_non_divi'      => TWDB_Tools::prop( 'boolean', 'Save non-Divi content (plain HTML / Gutenberg blocks) without the placeholder requirement and without Divi builder meta (default false).' ),
+						'title'          => TWDB_Tools::prop( 'string', 'Title.', array( 'minLength' => 1 ) ),
+						'content'        => $content,
+						'status'         => $status,
+						'slug'           => TWDB_Tools::prop( 'string', 'URL slug.' ),
+						'parent'         => TWDB_Tools::prop( 'integer', 'Parent page ID.', array( 'minimum' => 0 ) ),
+						'template'       => $template,
+						'post_type'      => TWDB_Tools::prop( 'string', 'page (default), post or project.', array( 'enum' => array_values( array_intersect( array( 'page', 'post', 'project' ), self::allowed_types() ) ) ) ),
+						'excerpt'        => TWDB_Tools::prop( 'string', 'Excerpt.' ),
+						'menu_order'     => TWDB_Tools::prop( 'integer', 'Menu order.' ),
+						'auto_wrap'      => TWDB_Tools::prop( 'boolean', 'Wrap the markup in divi/placeholder if missing (default false).' ),
+						'allow_non_divi' => TWDB_Tools::prop( 'boolean', 'Save non-Divi content (plain HTML / Gutenberg blocks) without the placeholder requirement and without Divi builder meta (default false).' ),
 					),
 				),
 				'callback'     => array( __CLASS__, 'create_page' ),
@@ -184,7 +191,14 @@ class TWDB_Tools_Pages {
 					'properties' => array(
 						'kind'    => TWDB_Tools::prop( 'string', 'Filter by kind.', array( 'enum' => array( 'post', 'global_colors', 'global_variables', 'presets', 'plugin_css', 'wp_custom_css' ) ) ),
 						'post_id' => TWDB_Tools::prop( 'integer', 'Only backups of this post.', array( 'minimum' => 1 ) ),
-						'limit'   => TWDB_Tools::prop( 'integer', 'Max results (default 30).', array( 'minimum' => 1, 'maximum' => 200 ) ),
+						'limit'   => TWDB_Tools::prop(
+							'integer',
+							'Max results (default 30).',
+							array(
+								'minimum' => 1,
+								'maximum' => 200,
+							)
+						),
 					),
 				),
 				'callback'     => array( __CLASS__, 'list_backups' ),
@@ -219,7 +233,14 @@ class TWDB_Tools_Pages {
 						'strip_scripts' => TWDB_Tools::prop( 'boolean', 'Remove <script> blocks (default true).' ),
 						'strip_styles'  => TWDB_Tools::prop( 'boolean', 'Remove <style> blocks (default false; mode "full" strips them unless include_head is true).' ),
 						'include_head'  => TWDB_Tools::prop( 'boolean', 'Mode "full" only: return the whole document including <head> (default false = only the <body>).' ),
-						'max_chars'     => TWDB_Tools::prop( 'integer', 'Truncate HTML (default 60000).', array( 'minimum' => 1000, 'maximum' => 500000 ) ),
+						'max_chars'     => TWDB_Tools::prop(
+							'integer',
+							'Truncate HTML (default 60000).',
+							array(
+								'minimum' => 1000,
+								'maximum' => 500000,
+							)
+						),
 					),
 				),
 				'callback'     => array( __CLASS__, 'render_page' ),
@@ -245,7 +266,48 @@ class TWDB_Tools_Pages {
 		if ( ! current_user_can( $for_write ? 'edit_post' : 'read_post', $post->ID ) ) {
 			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot ' . ( $for_write ? 'edit' : 'read' ) . ' this item.' );
 		}
+		if ( $for_write ) {
+			self::check_type_cap( $post->post_type );
+		}
 		return $post;
+	}
+
+	/**
+	 * Theme Builder layouts are site-wide (every page's header, body or footer): changing them needs the same
+	 * capability as the Theme Builder tools, not just the right to edit a post.
+	 *
+	 * @param string $post_type Post type.
+	 * @throws TWDB_Tool_Error When not allowed.
+	 */
+	public static function check_type_cap( $post_type ) {
+		if ( in_array( $post_type, array( 'et_header_layout', 'et_body_layout', 'et_footer_layout', 'et_template', 'et_theme_builder' ), true ) && ! current_user_can( 'edit_theme_options' ) ) {
+			throw new TWDB_Tool_Error( 'forbidden', 'Theme Builder layouts apply to the whole site; the acting user needs the edit_theme_options capability to change them.' );
+		}
+	}
+
+	/**
+	 * Validate a parent id: an existing item of the same type that the acting user can read.
+	 *
+	 * @param int    $parent_id Parent id (0 = none).
+	 * @param string $type      Post type.
+	 * @param int    $self_id   The post being changed (0 when creating).
+	 * @throws TWDB_Tool_Error When invalid.
+	 */
+	private static function check_parent( $parent_id, $type, $self_id = 0 ) {
+		$parent_id = (int) $parent_id;
+		if ( ! $parent_id ) {
+			return;
+		}
+		if ( $self_id && $parent_id === (int) $self_id ) {
+			throw new TWDB_Tool_Error( 'invalid_arguments', 'A page cannot be its own parent.' );
+		}
+		$parent = get_post( $parent_id );
+		if ( ! $parent || $parent->post_type !== $type || ! current_user_can( 'read_post', $parent_id ) ) {
+			throw new TWDB_Tool_Error( 'invalid_arguments', 'Parent must be an existing ' . $type . '.' );
+		}
+		if ( $self_id && in_array( (int) $self_id, array_map( 'intval', get_post_ancestors( $parent ) ), true ) ) {
+			throw new TWDB_Tool_Error( 'invalid_arguments', 'That parent is a descendant of this page.' );
+		}
 	}
 
 	/**
@@ -500,11 +562,11 @@ class TWDB_Tools_Pages {
 		$out['menu_order']  = (int) $post->menu_order;
 		$out['builder_url'] = self::builder_url( $post->ID );
 		if ( ! isset( $args['include_content'] ) || $args['include_content'] ) {
-			$max                       = isset( $args['max_chars'] ) ? (int) $args['max_chars'] : 300000;
-			$content                   = (string) $post->post_content;
-			$out['content_length']     = strlen( $content );
-			$out['content_truncated']  = strlen( $content ) > $max;
-			$out['content']            = $out['content_truncated'] ? mb_strcut( $content, 0, $max, 'UTF-8' ) : $content;
+			$max                      = isset( $args['max_chars'] ) ? (int) $args['max_chars'] : 300000;
+			$content                  = (string) $post->post_content;
+			$out['content_length']    = strlen( $content );
+			$out['content_truncated'] = strlen( $content ) > $max;
+			$out['content']           = $out['content_truncated'] ? mb_strcut( $content, 0, $max, 'UTF-8' ) : $content;
 		}
 		return $out;
 	}
@@ -529,7 +591,8 @@ class TWDB_Tools_Pages {
 	 */
 	public static function create_page( $args ) {
 		$type = isset( $args['post_type'] ) ? $args['post_type'] : 'page';
-		$pto  = get_post_type_object( $type );
+		self::check_type_cap( $type );
+		$pto = get_post_type_object( $type );
 		if ( ! $pto || ! current_user_can( $pto->cap->create_posts ) ) {
 			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot create ' . $type . 's.' );
 		}
@@ -546,10 +609,7 @@ class TWDB_Tools_Pages {
 		}
 
 		if ( ! empty( $args['parent'] ) ) {
-			$parent = get_post( (int) $args['parent'] );
-			if ( ! $parent || $parent->post_type !== $type ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Parent must be an existing ' . $type . '.' );
-			}
+			self::check_parent( $args['parent'], $type );
 		}
 
 		$postarr = array(
@@ -630,8 +690,8 @@ class TWDB_Tools_Pages {
 			if ( 'replace' === $mode ) {
 				$content = (string) $args['content'];
 			} else {
-				$snippet  = trim( (string) $args['content'] );
-				$v_snip   = TWDB_Markup::validate( $snippet, false );
+				$snippet = trim( (string) $args['content'] );
+				$v_snip  = TWDB_Markup::validate( $snippet, false );
 				if ( ! $v_snip['valid'] ) {
 					throw new TWDB_Tool_Error( 'invalid_markup', 'The snippet failed validation; nothing was saved.', $v_snip );
 				}
@@ -667,7 +727,7 @@ class TWDB_Tools_Pages {
 		}
 
 		if ( null !== $content ) {
-			list( $content, $v ) = self::prepare_content( $content, $args );
+			list( $content, $v )     = self::prepare_content( $content, $args );
 			$postarr['post_content'] = $content;
 		}
 		if ( isset( $args['title'] ) && '' !== $args['title'] ) {
@@ -684,9 +744,7 @@ class TWDB_Tools_Pages {
 			$changed[]            = 'slug';
 		}
 		if ( isset( $args['parent'] ) ) {
-			if ( (int) $args['parent'] === $post->ID ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'A page cannot be its own parent.' );
-			}
+			self::check_parent( $args['parent'], $post->post_type, $post->ID );
 			$postarr['post_parent'] = (int) $args['parent'];
 			$changed[]              = 'parent';
 		}
@@ -787,7 +845,14 @@ class TWDB_Tools_Pages {
 			$object = (string) (int) $args['post_id'];
 		}
 		$limit = isset( $args['limit'] ) ? (int) $args['limit'] : 30;
-		return array( 'backups' => TWDB_Backups::list_backups( $kind, $object, $limit ) );
+		$out   = array();
+		foreach ( TWDB_Backups::list_backups( $kind, $object, $limit ) as $b ) {
+			// Only restore points of things the acting user may see (labels carry post titles).
+			if ( 'post' === $b['kind'] ? current_user_can( 'read_post', (int) $b['object'] ) : current_user_can( 'edit_theme_options' ) ) {
+				$out[] = $b;
+			}
+		}
+		return array( 'backups' => $out );
 	}
 
 	/**
@@ -799,7 +864,7 @@ class TWDB_Tools_Pages {
 	 */
 	public static function restore_backup( $args ) {
 		$b = TWDB_Backups::get( (int) $args['backup_id'] );
-		if ( ! $b || ! is_array( $b['payload'] ) && 'plugin_css' !== $b['kind'] ) {
+		if ( ! $b || ( ! is_array( $b['payload'] ) && 'plugin_css' !== $b['kind'] ) ) {
 			throw new TWDB_Tool_Error( 'not_found', 'Backup not found or unreadable.' );
 		}
 		$payload = $b['payload'];
@@ -813,12 +878,15 @@ class TWDB_Tools_Pages {
 				if ( ! current_user_can( 'edit_post', $post_id ) ) {
 					throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot edit this item.' );
 				}
+				self::check_type_cap( $post->post_type );
+				$status = 'trash' === $payload['post_status'] ? 'draft' : (string) $payload['post_status'];
+				// A restore must not publish what the acting user could not publish directly.
+				self::check_status_cap( $post->post_type, $status );
 				$pre = TWDB_Backups::backup_post( $post_id, 'before restore_backup #' . $b['backup_id'] );
 				if ( 'trash' === $post->post_status ) {
 					wp_untrash_post( $post_id );
 				}
-				$status = 'trash' === $payload['post_status'] ? 'draft' : $payload['post_status'];
-				$r      = self::safe_update_post(
+				$r = self::safe_update_post(
 					array(
 						'ID'           => $post_id,
 						'post_title'   => $payload['post_title'],
@@ -881,7 +949,16 @@ class TWDB_Tools_Pages {
 			case 'wp_custom_css':
 				TWDB_Tools::need( 'edit_css' );
 				$stylesheet = isset( $payload['stylesheet'] ) ? $payload['stylesheet'] : get_stylesheet();
-				$pre        = TWDB_Backups::create( 'wp_custom_css', $stylesheet, array( 'stylesheet' => $stylesheet, 'css' => wp_get_custom_css( $stylesheet ) ), 'Customizer Additional CSS', 'before restore_backup #' . $b['backup_id'] );
+				$pre        = TWDB_Backups::create(
+					'wp_custom_css',
+					$stylesheet,
+					array(
+						'stylesheet' => $stylesheet,
+						'css'        => wp_get_custom_css( $stylesheet ),
+					),
+					'Customizer Additional CSS',
+					'before restore_backup #' . $b['backup_id']
+				);
 				$r          = wp_update_custom_css_post( isset( $payload['css'] ) ? $payload['css'] : '', array( 'stylesheet' => $stylesheet ) );
 				if ( is_wp_error( $r ) ) {
 					throw new TWDB_Tool_Error( 'save_failed', $r->get_error_message() );

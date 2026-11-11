@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset name="TW Divi Builder">
+	<description>Coding standard for Tech Webers Divi 5 MCP Builder.</description>
+	<file>.</file>
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<exclude-pattern>/reference/*</exclude-pattern>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<arg name="extensions" value="php"/>
+	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="6.0"/>
+	<rule ref="WordPress-Extra"/>
+	<rule ref="PHPCompatibilityWP"/>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="twdb"/>
+				<element value="TWDB"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="tw-divi-builder"/>
+			</property>
+		</properties>
+	</rule>
+	<!-- Tool error messages are returned inside JSON (wp_json_encode), never printed as HTML. -->
+	<rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+		<exclude-pattern>/includes/*</exclude-pattern>
+	</rule>
+</ruleset>

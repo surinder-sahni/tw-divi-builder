@@ -1,6 +1,6 @@
 <?php
 /**
- * Divi 5 block markup validation (rules from divi5-skill DIVI5-BASE.md / SKILL.md).
+ * Divi 5 block markup validation (rules from reference/DIVI5-BASE.md / SKILL.md).
  *
  * @package TW_Divi_Builder
  */
@@ -232,13 +232,14 @@ class TWDB_Markup {
 		$sigs   = array();
 		$counts = array();
 		foreach ( $sections as $i => $sec ) {
-			$r             = self::structure_signature( $sec );
-			$sigs[ $i ]    = $r;
+			$r          = self::structure_signature( $sec );
+			$sigs[ $i ] = $r;
 			if ( $r[1] >= 2 ) {
 				$counts[ $r[0] ] = isset( $counts[ $r[0] ] ) ? $counts[ $r[0] ] + 1 : 1;
 			}
 		}
-		for ( $i = 1; $i < count( $sigs ); $i++ ) {
+		$n_sigs = count( $sigs );
+		for ( $i = 1; $i < $n_sigs; $i++ ) {
 			if ( $sigs[ $i ][1] >= 2 && $sigs[ $i ][0] === $sigs[ $i - 1 ][0] ) {
 				$issues['warnings'][] = sprintf( 'Sections %d and %d have the identical layout (same columns and modules). Do not build symmetric look-alike sections (e.g. two card grids in a row): vary the shape of one of them. Ignore only if the supplied design repeats it.', $i, $i + 1 );
 			}

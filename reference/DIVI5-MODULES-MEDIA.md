@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-media
 description: Confirmed JSON structures for Divi 5 media modules — video, gallery (grid only), slider, video-slider, before-after-image, audio, and lottie.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Media Modules
@@ -268,4 +267,4 @@ library, `divi/gallery` is the native module and needs no plugin.
 
 ---
 
-*DIVI5 Media Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Media Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

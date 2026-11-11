@@ -57,20 +57,3 @@ git push origin main --tags
   `DIVI5-STYLING.md` once — not copied into each module section.
 - **Render-verify before merging.** A claim isn't "done" until a screenshot proves
   it. Source-verified-only items stay marked Partial in `DIVI5-COVERAGE.md`.
-
----
-
-## First-time GitHub setup (when you create the org repo)
-
-The repo lives under the **`divilovewp`** GitHub org, lowercase-hyphenated name
-(e.g. `divi5-skill`), private to start. Once you've created the empty repo on
-GitHub:
-
-```bash
-git remote add origin https://github.com/divilovewp/divi5-skill.git
-git push -u origin main
-```
-
-After that, `git push` / `git pull` keep your machine and GitHub in sync. Branches
-you push (`git push -u origin module/blurb`) can become Pull Requests, which give
-you a clean per-module review/diff before merging.

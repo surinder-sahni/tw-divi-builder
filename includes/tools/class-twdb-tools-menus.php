@@ -81,7 +81,7 @@ class TWDB_Tools_Menus {
 		}
 		$by_parent = array();
 		foreach ( $items as $i ) {
-			$row = array(
+			$row                                       = array(
 				'item_id'      => (int) $i->ID,
 				'title'        => $i->title,
 				'type'         => $i->type,
@@ -122,9 +122,14 @@ class TWDB_Tools_Menus {
 				'name'      => $m->name,
 				'slug'      => $m->slug,
 				'count'     => (int) $m->count,
-				'locations' => array_keys( array_filter( $locations, static function ( $id ) use ( $m ) {
-					return (int) $id === (int) $m->term_id;
-				} ) ),
+				'locations' => array_keys(
+					array_filter(
+						$locations,
+						static function ( $id ) use ( $m ) {
+							return (int) $id === (int) $m->term_id;
+						}
+					)
+				),
 			);
 			if ( ! isset( $args['include_items'] ) || $args['include_items'] ) {
 				$row['items'] = self::items_tree( $m->term_id );
@@ -132,7 +137,7 @@ class TWDB_Tools_Menus {
 			$out[] = $row;
 		}
 		return array(
-			'menus'              => $out,
+			'menus'                => $out,
 			'registered_locations' => get_registered_nav_menus(),
 		);
 	}
@@ -157,9 +162,17 @@ class TWDB_Tools_Menus {
 			if ( ! is_array( $it ) ) {
 				throw new TWDB_Tool_Error( 'invalid_arguments', 'Each menu item must be an object.' );
 			}
-			$targets = array_intersect( array_keys( array_filter( $it, static function ( $v ) {
-				return '' !== $v && null !== $v && 0 !== $v;
-			} ) ), array( 'page_id', 'post_id', 'category_id', 'url' ) );
+			$targets = array_intersect(
+				array_keys(
+					array_filter(
+						$it,
+						static function ( $v ) {
+							return '' !== $v && null !== $v && 0 !== $v;
+						}
+					)
+				),
+				array( 'page_id', 'post_id', 'category_id', 'url' )
+			);
 			if ( 1 !== count( $targets ) ) {
 				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Menu item %d needs exactly one of page_id, post_id, category_id or url.', $n + 1 ) );
 			}
@@ -205,10 +218,10 @@ class TWDB_Tools_Menus {
 				'menu-item-classes'   => isset( $it['classes'] ) ? implode( ' ', array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) $it['classes'] ) ) ) : '',
 			);
 			if ( ! empty( $it['page_id'] ) || ! empty( $it['post_id'] ) ) {
-				$pid                          = ! empty( $it['page_id'] ) ? (int) $it['page_id'] : (int) $it['post_id'];
-				$data['menu-item-type']       = 'post_type';
-				$data['menu-item-object']     = get_post_type( $pid );
-				$data['menu-item-object-id']  = $pid;
+				$pid                         = ! empty( $it['page_id'] ) ? (int) $it['page_id'] : (int) $it['post_id'];
+				$data['menu-item-type']      = 'post_type';
+				$data['menu-item-object']    = get_post_type( $pid );
+				$data['menu-item-object-id'] = $pid;
 			} elseif ( ! empty( $it['category_id'] ) ) {
 				$data['menu-item-type']      = 'taxonomy';
 				$data['menu-item-object']    = 'category';

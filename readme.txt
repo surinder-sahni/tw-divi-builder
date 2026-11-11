@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,14 +92,40 @@ Open the addresses listed under "Sign-in not connecting?" on the Connection tab.
 = Is there also a plain REST API? =
 Yes. `GET /wp-json/tw-divi/v1/tools` lists the tools. `POST /wp-json/tw-divi/v1/tools/{tool_name}` with a JSON body runs one. It uses the same key and the same rules.
 
+= Does the plugin contact external services? =
+The plugin sends no telemetry and makes no request on its own. Outbound requests happen only when an authenticated AI client or administrator asks for them:
+
+* **Media import** (`upload_media_from_url` tool): downloads the file at the URL the AI client supplies, to add it to the Media Library. Only public http(s) addresses are fetched; private, loopback, link-local and reserved networks are refused on every redirect hop, and only media and document file types are kept. The remote site receives a normal HTTP request from your server.
+* **Client ID metadata documents** (OAuth sign-in): when an AI app identifies itself with an https URL, the plugin fetches that one JSON document (no redirects, max 16 KB) to read the app's name and return addresses, while an administrator is on the consent screen. The request goes to the app vendor's server, e.g. claude.ai.
+* **Render check** (`render_page` tool, mode "full"): requests the page from your own site (loopback) to return its HTML.
+
+No data from your site is sent to these services beyond what an HTTP request itself carries (your server's address and a user agent naming this plugin).
+
 = What happens on uninstall? =
 Deleting the plugin removes its settings, key hashes, sign-in connections, history, restore points and the CSS saved with set_custom_css (target "plugin"). Pages, menus, media and Divi data it created stay.
 
 == Credits ==
 
-The sign-in server in `includes/class-twdb-oauth.php` is adapted from Wiplink by The Imperfect Mind (divilove.com), GPLv2 or later; see NOTICE-wiplink.txt. The Divi 5 reference documents in `/reference` come from divi5-skill v0.7.3 by Shashank Gupta (divilove.com), https://github.com/divilovewp/divi5-skill, MIT License (see reference/LICENSE-divi5-skill.txt). Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
+Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
+
+Third-party code and documents bundled with the plugin, and their licences, are listed in THIRD-PARTY-NOTICES.txt. Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
 
 == Changelog ==
+
+= 1.4.1 =
+* Security: media import and client-metadata fetches now refuse private, loopback, link-local (cloud metadata), CGNAT, reserved and IPv6-embedded addresses on every redirect hop (also on WordPress versions whose core check does not), check all A and AAAA records, pin the connection to the checked address (DNS rebinding) and cap the download while streaming.
+* Security: media import accepts only image, audio, video and document types; active content (HTML, JavaScript, SVG, XML, PHP) is refused even when the acting user is an administrator.
+* Security: OAuth refresh-token reuse detection; a replayed, already-rotated refresh token ends the connection. The token store is now updated under a lock, so authorization codes cannot be redeemed twice by concurrent requests and a revoked connection cannot be restored by a concurrent request.
+* Security: the OAuth consent step checks the administrator role before fetching any client metadata; rate limits on client registration, failed token requests and media imports.
+* Security: a deleted "AI acts as user" account is no longer silently replaced by the first administrator.
+* Security: on multisite, a site administrator cannot let the AI act as a network Super Admin.
+* Security: restore_backup can no longer publish content the acting user cannot publish; Theme Builder layouts need edit_theme_options when changed through page tools; parent pages are validated; list_backups only lists restore points of items the acting user can read.
+* Security: connector-key "last used" times are stored separately, so using a key can never restore a key revoked a moment earlier.
+* Security: MCP request bodies are capped (8 MB, filter twdb_max_request_bytes), batches are capped (25, filter twdb_max_batch), JSON nesting is limited, the REST mirror refuses malformed JSON instead of running a tool with defaults, and internal errors no longer reveal file paths or exception messages.
+* Security: safer handling of stored Divi data (no object unserialization) and of CSS printed in <style>.
+* Change: site_info lists active plugins only to users who can activate plugins, and the PHP version only to administrators.
+* Change: uninstall also removes transients, lock rows and the plugin's media bookkeeping, on every site of a network.
+* Change: author credit (Deepak Juneja, www.techwebers.com); third-party licences consolidated in THIRD-PARTY-NOTICES.txt.
 
 = 1.4.0 =
 * New: "house-rules" reference topic with the owner's defaults: section side padding 50px / 30px / 20px (desktop / tablet / phone), rows 100% wide, 16px gaps (row columnGap/rowGap, column and group rowGap), equal-size cards in a row, native tabs by default, no look-alike sections, a responsive mobile menu, and uploaded designs copied exactly with nothing added.

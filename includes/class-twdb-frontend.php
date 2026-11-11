@@ -88,7 +88,12 @@ class TWDB_Frontend {
 	 */
 	public static function safe_css( $css ) {
 		$css = wp_strip_all_tags( (string) $css );
-		return str_ireplace( array( '</style', '<style', '<script', '</script' ), '', $css );
+		// Repeat until stable so that nested fragments cannot reassemble a closing tag.
+		do {
+			$before = $css;
+			$css    = str_ireplace( array( '</style', '<style', '<script', '</script' ), '', $css );
+		} while ( $before !== $css );
+		return $css;
 	}
 
 	/* -------------------- Signed previews -------------------- */
@@ -188,7 +193,7 @@ class TWDB_Frontend {
 			return;
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true ); // WP Super Cache, W3TC, WP Rocket and others.
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared constant read by WP Super Cache, W3TC, WP Rocket and others.
 		}
 		do_action( 'litespeed_control_set_nocache', 'twdb preview' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache API.
 		nocache_headers();

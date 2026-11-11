@@ -54,7 +54,13 @@ class TWDB_Diagnostics {
 		$markup = '<!-- wp:divi/placeholder --><!-- wp:divi/section {"builderVersion":"' . $v . '"} --><!-- wp:divi/row {"builderVersion":"' . $v . '"} --><!-- wp:divi/column {"builderVersion":"' . $v . '"} -->'
 			. '<!-- wp:divi/heading {"title":{"innerContent":{"desktop":{"value":"Self-test heading"}}},"builderVersion":"' . $v . '"} /-->'
 			. '<!-- /wp:divi/column --><!-- /wp:divi/row --><!-- /wp:divi/section --><!-- /wp:divi/placeholder -->';
-		$r      = $call( 'create_page', array( 'title' => 'TWDB self-test (safe to delete)', 'content' => $markup ) );
+		$r      = $call(
+			'create_page',
+			array(
+				'title'   => 'TWDB self-test (safe to delete)',
+				'content' => $markup,
+			)
+		);
 		$id     = 0;
 		if ( ! $r['ok'] ) {
 			$add( 'create_page', 'fail', $fail( $r ) );
@@ -65,15 +71,33 @@ class TWDB_Diagnostics {
 			$t = $call( 'get_page_tree', array( 'id' => $id ) );
 			$add( 'get_page_tree', $t['ok'] ? 'ok' : 'fail', $t['ok'] ? 'Tree read (section > row > column > heading).' : $fail( $t ) );
 
-			$e = $call( 'edit_page_modules', array( 'id' => $id, 'ops' => array( array( 'op' => 'edit', 'path' => array( 0, 0, 0, 0 ), 'attrs' => array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'Edited by self-test' ) ) ) ) ) ) ) );
+			$e = $call(
+				'edit_page_modules',
+				array(
+					'id'  => $id,
+					'ops' => array(
+						array(
+							'op'    => 'edit',
+							'path'  => array( 0, 0, 0, 0 ),
+							'attrs' => array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'Edited by self-test' ) ) ) ),
+						),
+					),
+				)
+			);
 			$add( 'edit_page_modules', $e['ok'] ? 'ok' : 'fail', $e['ok'] ? $e['data']['message'] : $fail( $e ) );
 
-			$g = $call( 'get_page', array( 'id' => $id ) );
+			$g   = $call( 'get_page', array( 'id' => $id ) );
 			$has = $g['ok'] && false !== strpos( wp_json_encode( $g['data'] ), 'Edited by self-test' );
 			$add( 'Edit saved', $has ? 'ok' : 'fail', $has ? 'New heading text is stored.' : 'The edited text was not found in the stored page.' );
 
 			if ( $divi['active'] ) {
-				$rd   = $call( 'render_page', array( 'id' => $id, 'mode' => 'full' ) );
+				$rd   = $call(
+					'render_page',
+					array(
+						'id'   => $id,
+						'mode' => 'full',
+					)
+				);
 				$seen = $rd['ok'] && false !== strpos( (string) $rd['data']['html'], 'Edited by self-test' );
 				$add( 'render_page (front-end)', $seen ? 'ok' : 'fail', $rd['ok'] ? ( $seen ? 'HTTP ' . $rd['data']['http_status'] . ', heading rendered.' : 'Page loaded (HTTP ' . $rd['data']['http_status'] . ') but the heading was not in the HTML. ' . implode( ' ', (array) $rd['data']['notes'] ) ) : $fail( $rd ) );
 			}
@@ -84,7 +108,18 @@ class TWDB_Diagnostics {
 		// Design system round trip.
 		if ( $divi['is_divi5'] ) {
 			$cid = 'gcid-twdb-selftest';
-			$r   = $call( 'set_global_colors', array( 'colors' => array( array( 'id' => $cid, 'label' => 'TWDB Self-test', 'color' => '#ff3366' ) ) ) );
+			$r   = $call(
+				'set_global_colors',
+				array(
+					'colors' => array(
+						array(
+							'id'    => $cid,
+							'label' => 'TWDB Self-test',
+							'color' => '#ff3366',
+						),
+					),
+				)
+			);
 			if ( ! $r['ok'] ) {
 				$add( 'set_global_colors', 'fail', $fail( $r ) );
 			} else {
@@ -98,11 +133,29 @@ class TWDB_Diagnostics {
 					}
 				}
 				$add( 'Global color saved + read back', $found ? 'ok' : 'fail', $found ? 'Check Divi: Global Colors should list "TWDB Self-test" until removed below.' : 'Saved but not found when reading back.' );
-				$d = $call( 'delete_global_color', array( 'id' => $cid, 'permanent' => true ) );
+				$d = $call(
+					'delete_global_color',
+					array(
+						'id'        => $cid,
+						'permanent' => true,
+					)
+				);
 				$add( 'Global color cleanup', $d['ok'] ? 'ok' : 'fail', $d['ok'] ? 'Test color removed.' : $fail( $d ) );
 			}
 			$vid = 'gvid-twdb-selftest';
-			$r   = $call( 'set_global_variables', array( 'variables' => array( array( 'id' => $vid, 'type' => 'numbers', 'label' => 'TWDB Self-test size', 'value' => 'clamp(1rem, 2vw, 2rem)' ) ) ) );
+			$r   = $call(
+				'set_global_variables',
+				array(
+					'variables' => array(
+						array(
+							'id'    => $vid,
+							'type'  => 'numbers',
+							'label' => 'TWDB Self-test size',
+							'value' => 'clamp(1rem, 2vw, 2rem)',
+						),
+					),
+				)
+			);
 			if ( ! $r['ok'] ) {
 				$add( 'set_global_variables', 'fail', $fail( $r ) );
 			} else {
@@ -120,7 +173,15 @@ class TWDB_Diagnostics {
 
 		// Cleanup the test page (and its restore points).
 		if ( $id ) {
-			foreach ( get_posts( array( 'post_type' => TWDB_Backups::POST_TYPE, 'post_status' => 'private', 'post_parent' => $id, 'posts_per_page' => -1, 'fields' => 'ids' ) ) as $bid ) {
+			foreach ( get_posts(
+				array(
+					'post_type'      => TWDB_Backups::POST_TYPE,
+					'post_status'    => 'private',
+					'post_parent'    => $id,
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				)
+			) as $bid ) {
 				wp_delete_post( $bid, true );
 			}
 			wp_delete_post( $id, true );

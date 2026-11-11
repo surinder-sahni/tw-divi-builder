@@ -1,7 +1,6 @@
 ---
 name: divi5-connect
 description: Divi Connect plugin workflow — read a site's design system; create & edit pages and real blog posts live; build global Theme Builder headers/footers; manage colors, size/font/gradient variables and presets via the REST API. Reference this when the user has chosen live-site mode (mode A in DESIGN-PROCESS).
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5-CONNECT — Live Site Workflow

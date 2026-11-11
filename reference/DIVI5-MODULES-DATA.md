@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-data
 description: Confirmed JSON structures for Divi 5 data modules — number-counter, circle-counter, bar counters, pricing tables, social media follow, countdown-timer, and dynamic WordPress module reference.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Data, Counter, Pricing & Social Modules
@@ -413,4 +412,4 @@ Blog, portfolio family, post* family, menu, search, login, sidebar, comments, ma
 
 ---
 
-*DIVI5 Data Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Data Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

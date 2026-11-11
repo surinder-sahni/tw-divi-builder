@@ -1,7 +1,6 @@
 ---
 name: divi5-patterns
 description: Card pattern decision tree, real-world layout patterns (hero, features, CTA, stats, testimonials), step-by-step build workflow, and Python generation helpers for Divi 5 JSON.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Real-World Patterns & Python Generation
@@ -428,8 +427,8 @@ Drawer  = divi/section  (NOT a canvas)
 - **No backdrop/overlay** by default. To dim the page behind the drawer, add a 2nd hidden fixed full-screen section (low zIndex, semi-transparent bg) and toggle it with the **same** trigger.
 - FA glyph entities (`&#xf0c9;` bars, `&#xf00d;` ×) render fine through the connector.
 
-Live on divilove.com's Theme-Builder header; connector build helpers live in `divilove-site/build/10_chrome.py` (`_interaction`/`_icon`/`_drawerlink`).
+Verified on a live Theme Builder header.
 
 ---
 
-*DIVI5 Patterns Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Patterns Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

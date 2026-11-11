@@ -167,7 +167,7 @@ class TWDB_Tools_SEO {
 					delete_post_meta( $post->ID, $k['noindex'] );
 				}
 			} else {
-				$robots = array_values( array_diff( (array) get_post_meta( $post->ID, $k['noindex'], true ), array( 'noindex', 'index', '' ) ) );
+				$robots   = array_values( array_diff( (array) get_post_meta( $post->ID, $k['noindex'], true ), array( 'noindex', 'index', '' ) ) );
 				$robots[] = $args['noindex'] ? 'noindex' : 'index';
 				update_post_meta( $post->ID, $k['noindex'], $robots );
 			}

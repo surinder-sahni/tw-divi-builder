@@ -109,7 +109,7 @@ class TWDB_Tools_CSS {
 			'divi_theme_options' => function_exists( 'et_get_option' ) ? (string) et_get_option( TWDB_Divi::shortname() . '_custom_css', '' ) : '',
 		);
 		if ( ! empty( $args['page_id'] ) ) {
-			$post = TWDB_Tools_Pages::load( $args['page_id'] );
+			$post            = TWDB_Tools_Pages::load( $args['page_id'] );
 			$out['page_css'] = array(
 				'page_id' => $post->ID,
 				'css'     => (string) get_post_meta( $post->ID, '_et_pb_custom_css', true ),
@@ -134,7 +134,16 @@ class TWDB_Tools_CSS {
 			TWDB_Tools::need( 'edit_css' );
 			$stylesheet = get_stylesheet();
 			$current    = wp_get_custom_css( $stylesheet );
-			$backup     = TWDB_Backups::create( 'wp_custom_css', $stylesheet, array( 'stylesheet' => $stylesheet, 'css' => $current ), 'Customizer Additional CSS', 'before set_custom_css' );
+			$backup     = TWDB_Backups::create(
+				'wp_custom_css',
+				$stylesheet,
+				array(
+					'stylesheet' => $stylesheet,
+					'css'        => $current,
+				),
+				'Customizer Additional CSS',
+				'before set_custom_css'
+			);
 			$new        = $append ? trim( $current . "\n\n" . $css ) : $css;
 			$r          = wp_update_custom_css_post( $new, array( 'stylesheet' => $stylesheet ) );
 			if ( is_wp_error( $r ) ) {

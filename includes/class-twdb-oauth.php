@@ -2,10 +2,8 @@
 /**
  * OAuth 2.1 for the MCP endpoint: "Sign in with WordPress".
  *
- * Adapted from the OAuth class of Wiplink - An MCP and Design System for Divi 5
- * (The Imperfect Mind, https://divilove.com/, GPLv2 or later). See NOTICE-wiplink.txt.
- * Changes: renamed to this plugin, PHP 7.4 syntax, simplified client handling (no hand-made client pairs,
- * no Plain-permalink rescue), and the connection acts as this plugin's "AI acts as user" account.
+ * Developed by Deepak Juneja, Tech Webers (https://www.techwebers.com/). Licensed GPL-2.0-or-later.
+ * Contains GPL-2.0-or-later code from a third party; see THIRD-PARTY-NOTICES.txt.
  *
  * What an MCP client (claude.ai, Claude Code, ChatGPT, Codex, Gemini CLI, Cursor) expects, and where each lives:
  *   1. Protected-resource metadata (RFC 9728): /.well-known/oauth-protected-resource and REST /oauth/resource,
@@ -49,6 +47,7 @@ class TWDB_OAuth {
 	const CIMD_TTL         = 3600;
 	const CIMD_TTL_MIN     = 300;
 	const CIMD_TTL_MAX     = 86400;
+	const REUSE_GRACE      = 10;
 
 	/**
 	 * The grant the current request was authenticated by.
@@ -87,7 +86,7 @@ class TWDB_OAuth {
 	 * @return array
 	 */
 	private static function store() {
-		$s = get_option( self::OPTION, array() );
+		$s = self::$locked ? TWDB_Security::fresh_option( self::OPTION, array() ) : get_option( self::OPTION, array() );
 		if ( ! is_array( $s ) ) {
 			$s = array();
 		}
@@ -116,6 +115,48 @@ class TWDB_OAuth {
 			}
 		}
 		update_option( self::OPTION, $s, false );
+	}
+
+	/**
+	 * Is the store lock held by this request?
+	 *
+	 * @var bool
+	 */
+	private static $locked = false;
+
+	/**
+	 * Take the store lock: every read-modify-write of the store happens under it, so two requests cannot
+	 * overwrite each other (a lost update could resurrect a revoked grant or let a code be used twice).
+	 *
+	 * @return bool
+	 */
+	private static function begin() {
+		if ( self::$locked ) {
+			return true;
+		}
+		self::$locked = TWDB_Security::lock( 'oauth_store' );
+		return self::$locked;
+	}
+
+	/**
+	 * Release the store lock.
+	 */
+	private static function end() {
+		if ( self::$locked ) {
+			TWDB_Security::unlock( 'oauth_store' );
+			self::$locked = false;
+		}
+	}
+
+	/**
+	 * Answer when the lock could not be taken.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private static function busy() {
+		$r = self::oauth_error( 'temporarily_unavailable', 'The server is busy; retry in a moment.', 503 );
+		$r->header( 'Retry-After', '2' );
+		return $r;
 	}
 
 	/**
@@ -392,12 +433,12 @@ class TWDB_OAuth {
 			return;
 		}
 		$get = array(
-			'/oauth/metadata'                             => 'metadata_server_response',
-			'/oauth/resource'                             => 'metadata_resource_response',
-			'/oauth/openid'                               => 'metadata_openid_response',
-			'/oauth/\.well-known/openid-configuration'    => 'metadata_openid_issuer_response',
+			'/oauth/metadata'                          => 'metadata_server_response',
+			'/oauth/resource'                          => 'metadata_resource_response',
+			'/oauth/openid'                            => 'metadata_openid_response',
+			'/oauth/\.well-known/openid-configuration' => 'metadata_openid_issuer_response',
 			'/oauth/\.well-known/oauth-authorization-server' => 'metadata_server_issuer_response',
-			'/oauth/jwks'                                 => 'jwks_response',
+			'/oauth/jwks'                              => 'jwks_response',
 		);
 		foreach ( $get as $route => $cb ) {
 			register_rest_route(
@@ -579,22 +620,28 @@ class TWDB_OAuth {
 			return $c['client'];
 		}
 		$host = (string) wp_parse_url( $id, PHP_URL_HOST );
-		$r    = wp_safe_remote_get(
+		if ( ! TWDB_Security::rate_ok( 'oauth_cimd', 30, HOUR_IN_SECONDS ) ) {
+			return new WP_Error( 'invalid_client', 'Too many client lookups from this address. Try again later.' );
+		}
+		// https only, no redirects, private/link-local/metadata addresses refused, connection pinned to the
+		// validated address (DNS rebinding), capped body.
+		$r = TWDB_Security::safe_get(
 			$id,
 			array(
 				'timeout'             => self::CIMD_TIMEOUT,
-				'redirection'         => 0,
 				'limit_response_size' => self::CIMD_MAX_BYTES,
 				'headers'             => array( 'Accept' => 'application/json' ),
 				'user-agent'          => 'TWDivi/' . TWDB_VERSION . ' (client-id-metadata)',
-			)
+			),
+			0,
+			true
 		);
 		if ( is_wp_error( $r ) ) {
 			return new WP_Error( 'invalid_client', sprintf( 'The metadata document of this client, at %1$s, could not be fetched: %2$s', $host, $r->get_error_message() ) );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $r );
 		if ( 200 !== $code ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The metadata document of this client, at %1$s, answered HTTP %2$d.', $host, $code ) );
+			return new WP_Error( 'invalid_client', sprintf( 'The metadata document of this client, at %1$s, answered HTTP %2$d (redirects are not followed).', $host, $code ) );
 		}
 		$doc = json_decode( (string) wp_remote_retrieve_body( $r ), true );
 		if ( ! is_array( $doc ) ) {
@@ -667,6 +714,9 @@ class TWDB_OAuth {
 	 * @return WP_REST_Response
 	 */
 	public static function rest_register( WP_REST_Request $r ) {
+		if ( ! TWDB_Security::rate_ok( 'oauth_register', 20, HOUR_IN_SECONDS ) ) {
+			return self::oauth_error( 'invalid_client_metadata', 'Too many client registrations from this address. Try again later.', 429 );
+		}
 		$p    = self::params( $r );
 		$uris = isset( $p['redirect_uris'] ) ? $p['redirect_uris'] : array();
 		if ( is_string( $uris ) ) {
@@ -686,6 +736,9 @@ class TWDB_OAuth {
 			$auth = 'none';
 		}
 
+		if ( ! self::begin() ) {
+			return self::busy();
+		}
 		$s = self::store();
 		if ( count( $s['clients'] ) >= self::MAX_CLIENTS ) {
 			// Drop registrations that never completed a grant, oldest first.
@@ -709,6 +762,7 @@ class TWDB_OAuth {
 				}
 			}
 			if ( count( $s['clients'] ) >= self::MAX_CLIENTS ) {
+				self::end();
 				return self::oauth_error( 'invalid_client_metadata', 'This site holds as many registered clients as it allows; revoke a connection first.', 429 );
 			}
 		}
@@ -717,12 +771,14 @@ class TWDB_OAuth {
 
 		$s['clients'][ $cid ] = array(
 			'name'          => $name,
-			'redirect_uris' => $uris,
+			'redirect_uris' => array_slice( $uris, 0, 10 ),
 			'auth'          => $auth,
 			'secret_hash'   => '' !== $secret ? self::h( $secret ) : '',
 			'created'       => time(),
 		);
 		self::save( $s );
+		self::end();
+		$uris = $s['clients'][ $cid ]['redirect_uris'];
 
 		$out = array(
 			'client_id'                  => $cid,
@@ -779,6 +835,23 @@ class TWDB_OAuth {
 			self::screen_error( 'Sign in with WordPress is switched off.', 'An administrator can switch it on under Settings > TW Divi Builder > Access settings.' );
 		}
 
+		// Who may approve is decided before anything else, so a signed-in non-administrator cannot make this
+		// site fetch a client metadata URL of their choice.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::screen_error(
+				'Only a site administrator can connect an AI to this site.',
+				sprintf( 'You are signed in as %s, which does not have the administrator role here. Sign in with an administrator account.', wp_get_current_user()->display_name ),
+				true
+			);
+		}
+		$acting = TWDB_Settings::acting_user_id();
+		if ( ! $acting ) {
+			self::screen_error( 'No user is chosen for the AI yet.', 'Choose one under Settings > TW Divi Builder > Access settings > "AI acts as user".' );
+		}
+		if ( ! TWDB_Settings::may_delegate( get_current_user_id(), $acting ) ) {
+			self::screen_error( 'You cannot approve this connection.', 'The AI acts as a user with more privileges (a network Super Admin) than your account has. Ask a Super Admin to approve it, or choose another "AI acts as user".' );
+		}
+
 		$s      = self::store();
 		$client = self::client_record( $s, $client_id );
 		// Errors the client cannot be trusted with go to the SCREEN, never to its redirect URI.
@@ -792,7 +865,19 @@ class TWDB_OAuth {
 			self::screen_error( 'The return address does not match the one this client registered.', 'A mismatched redirect is refused rather than followed.' );
 		}
 		$fail = static function ( $code, $desc ) use ( $redirect_uri, $state ) {
-			wp_redirect( add_query_arg( array_filter( array( 'error' => $code, 'error_description' => $desc, 'state' => $state ) ), $redirect_uri ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- OAuth: the destination is the client's redirect_uri, matched exactly against the one it registered (RFC 6749 3.1.2).
+			// Not wp_safe_redirect(): in OAuth the destination is the client's redirect_uri, matched exactly against the one it registered (RFC 6749 3.1.2).
+			wp_redirect( // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
+				add_query_arg(
+					array_filter(
+						array(
+							'error'             => $code,
+							'error_description' => $desc,
+							'state'             => $state,
+						)
+					),
+					$redirect_uri
+				)
+			);
 			exit;
 		};
 		if ( ! isset( $q['response_type'] ) || 'code' !== $q['response_type'] ) {
@@ -801,16 +886,8 @@ class TWDB_OAuth {
 		if ( '' === $challenge || 'S256' !== $method || ! preg_match( '/^[A-Za-z0-9._~-]{43,128}$/', $challenge ) ) {
 			$fail( 'invalid_request', 'PKCE with code_challenge_method=S256 is required.' );
 		}
-		if ( ! current_user_can( 'manage_options' ) ) {
-			self::screen_error(
-				'Only a site administrator can connect an AI to this site.',
-				sprintf( 'You are signed in as %s, which does not have the administrator role here. Sign in with an administrator account.', wp_get_current_user()->display_name ),
-				true
-			);
-		}
-		if ( ! TWDB_Settings::acting_user_id() ) {
-			self::screen_error( 'No user is chosen for the AI yet.', 'Choose one under Settings > TW Divi Builder > Access settings > "AI acts as user".' );
-		}
+		// Requested scopes are not widened: whatever is asked, only self::SCOPE is granted and the token
+		// response says so (RFC 6749 section 3.3).
 
 		$user = wp_get_current_user();
 
@@ -819,6 +896,10 @@ class TWDB_OAuth {
 			if ( ! isset( $q['decision'] ) || 'allow' !== $q['decision'] ) {
 				$fail( 'access_denied', 'The site administrator did not allow this connection.' );
 			}
+			if ( ! self::begin() ) {
+				self::screen_error( 'The server is busy.', 'Please go back and press Allow again.' );
+			}
+			$s                              = self::store();
 			$code                           = self::rand( 32 );
 			$s['codes'][ self::h( $code ) ] = array(
 				'client_id'    => $client_id,
@@ -830,7 +911,19 @@ class TWDB_OAuth {
 				'expires'      => time() + self::CODE_TTL,
 			);
 			self::save( $s );
-			wp_redirect( add_query_arg( array_filter( array( 'code' => $code, 'state' => $state ) ), $redirect_uri ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- OAuth: the client's registered redirect_uri, matched exactly above.
+			self::end();
+			// Not wp_safe_redirect(): in OAuth the destination is the client's registered redirect_uri, matched exactly above.
+			wp_redirect( // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
+				add_query_arg(
+					array_filter(
+						array(
+							'code'  => $code,
+							'state' => $state,
+						)
+					),
+					$redirect_uri
+				)
+			);
 			exit;
 		}
 
@@ -961,6 +1054,32 @@ class TWDB_OAuth {
 	 * @return WP_REST_Response
 	 */
 	public static function rest_token( WP_REST_Request $r ) {
+		if ( ! TWDB_Security::rate_ok( 'oauth_token_fail', 30, 900, false ) ) {
+			$res = self::oauth_error( 'invalid_request', 'Too many failed token requests from this address. Try again in 15 minutes.', 429 );
+			$res->header( 'Retry-After', '900' );
+			return $res;
+		}
+		if ( ! self::begin() ) {
+			return self::busy();
+		}
+		try {
+			$res = self::token_locked( $r );
+		} finally {
+			self::end();
+		}
+		if ( $res->get_status() >= 400 && 503 !== $res->get_status() ) {
+			TWDB_Security::rate_ok( 'oauth_token_fail', 30, 900 );
+		}
+		return $res;
+	}
+
+	/**
+	 * Token endpoint body; runs while the store lock is held.
+	 *
+	 * @param WP_REST_Request $r Request.
+	 * @return WP_REST_Response
+	 */
+	private static function token_locked( WP_REST_Request $r ) {
 		$p      = self::params( $r );
 		$grant  = isset( $p['grant_type'] ) ? (string) $p['grant_type'] : '';
 		$cid    = isset( $p['client_id'] ) ? (string) $p['client_id'] : '';
@@ -975,33 +1094,33 @@ class TWDB_OAuth {
 				return self::oauth_error( 'invalid_grant', 'This code is unknown, already used, or expired.' );
 			}
 			unset( $s['codes'][ self::h( $code ) ] ); // Single use, even on failure below.
+			self::save( $s ); // Consumed before anything else is checked (the lock makes this atomic).
 			if ( '' === $cid ) {
 				$cid = (string) $rec['client_id'];
 			}
 			if ( $cid !== $rec['client_id'] || ! self::client_ok( $s, $cid, $secret ) ) {
-				self::save( $s );
 				return self::oauth_error( 'invalid_client', 'The client does not match the one this code was issued to.', 401 );
 			}
 			if ( (int) $rec['expires'] < time() ) {
-				self::save( $s );
 				return self::oauth_error( 'invalid_grant', 'This code has expired; start the connection again.' );
 			}
 			$ru = isset( $p['redirect_uri'] ) ? (string) $p['redirect_uri'] : '';
 			if ( '' !== $ru && $ru !== $rec['redirect_uri'] ) {
-				self::save( $s );
 				return self::oauth_error( 'invalid_grant', 'redirect_uri does not match the authorization request.' );
 			}
-			$expect = rtrim( strtr( base64_encode( hash( 'sha256', $verifier, true ) ), '+/', '-_' ), '=' );
-			if ( '' === $verifier || ! hash_equals( (string) $rec['challenge'], $expect ) ) {
-				self::save( $s );
+			// RFC 7636: the verifier is 43-128 unreserved characters; S256 only.
+			if ( ! preg_match( '/^[A-Za-z0-9._~-]{43,128}$/', $verifier ) ) {
+				return self::oauth_error( 'invalid_grant', 'PKCE verification failed: a valid code_verifier is required.' );
+			}
+			$expect = rtrim( strtr( base64_encode( hash( 'sha256', $verifier, true ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- PKCE S256 (RFC 7636).
+			if ( ! hash_equals( (string) $rec['challenge'], $expect ) ) {
 				return self::oauth_error( 'invalid_grant', 'PKCE verification failed.' );
 			}
 			$user = get_user_by( 'id', (int) $rec['user_id'] );
-			if ( ! $user || ! user_can( $user, 'manage_options' ) ) {
-				self::save( $s );
-				return self::oauth_error( 'invalid_grant', 'The approving user is no longer an administrator here.' );
+			if ( ! $user || ! user_can( $user, 'manage_options' ) || ! TWDB_Settings::may_delegate( $user->ID, TWDB_Settings::acting_user_id() ) ) {
+				return self::oauth_error( 'invalid_grant', 'The approving user is no longer allowed to grant this access.' );
 			}
-			$id = self::rand( 8 );
+			$id                       = self::rand( 8 );
 			list( $access, $refresh ) = self::mint(
 				$s,
 				$id,
@@ -1022,8 +1141,9 @@ class TWDB_OAuth {
 		}
 
 		if ( 'refresh_token' === $grant ) {
-			$rt  = isset( $p['refresh_token'] ) ? (string) $p['refresh_token'] : '';
-			$hit = null;
+			$rt    = isset( $p['refresh_token'] ) ? (string) $p['refresh_token'] : '';
+			$hit   = null;
+			$reuse = null;
 			if ( 0 === strpos( $rt, self::PREFIX_REFRESH ) ) {
 				$hh = self::h( $rt );
 				foreach ( $s['grants'] as $id => $g ) {
@@ -1031,7 +1151,24 @@ class TWDB_OAuth {
 						$hit = $id;
 						break;
 					}
+					if ( ! empty( $g['prev_refresh_hash'] ) && hash_equals( (string) $g['prev_refresh_hash'], $hh ) ) {
+						$reuse = $id;
+					}
 				}
+			}
+			if ( null === $hit && null !== $reuse ) {
+				// A refresh token that was already rotated is presented again (RFC 9700 4.14.2). A replay a few
+				// seconds after rotation is most likely the same client retrying; anything later means the old
+				// token leaked, so the whole connection is ended.
+				$g = $s['grants'][ $reuse ];
+				if ( time() - (int) ( isset( $g['rotated'] ) ? $g['rotated'] : 0 ) > self::REUSE_GRACE ) {
+					unset( $s['grants'][ $reuse ] );
+					self::save( $s );
+					TWDB_Audit_Log::$via   = 'oauth';
+					TWDB_Audit_Log::$actor = isset( $g['client_name'] ) ? (string) $g['client_name'] : 'OAuth app';
+					TWDB_Audit_Log::add( 'oauth.refresh_reuse', array( 'client' => TWDB_Audit_Log::$actor ), false, 'A used refresh token was presented again; the connection was ended as a precaution.' );
+				}
+				return self::oauth_error( 'invalid_grant', 'This refresh token has already been used.' );
 			}
 			if ( null === $hit ) {
 				return self::oauth_error( 'invalid_grant', 'This refresh token is unknown or has been revoked.' );
@@ -1049,11 +1186,13 @@ class TWDB_OAuth {
 				return self::oauth_error( 'invalid_client', 'Client authentication failed.', 401 );
 			}
 			$user = get_user_by( 'id', (int) $g['user_id'] );
-			if ( ! $user || ! user_can( $user, 'manage_options' ) ) {
+			if ( ! $user || ! user_can( $user, 'manage_options' ) || ! TWDB_Settings::may_delegate( $user->ID, TWDB_Settings::acting_user_id() ) ) {
 				unset( $s['grants'][ $hit ] );
 				self::save( $s );
-				return self::oauth_error( 'invalid_grant', 'The approving user is no longer an administrator here.' );
+				return self::oauth_error( 'invalid_grant', 'The approving user is no longer allowed to grant this access.' );
 			}
+			$g['prev_refresh_hash']   = $g['refresh_hash'];
+			$g['rotated']             = time();
 			list( $access, $refresh ) = self::mint( $s, $hit, $g ); // Rotates both tokens, keeps the grant id.
 			self::save( $s );
 			return self::token_response( $access, $refresh );
@@ -1112,8 +1251,14 @@ class TWDB_OAuth {
 	 * @return WP_REST_Response
 	 */
 	public static function rest_revoke( WP_REST_Request $r ) {
-		$p  = self::params( $r );
-		$t  = isset( $p['token'] ) ? (string) $p['token'] : '';
+		$p = self::params( $r );
+		$t = isset( $p['token'] ) ? (string) $p['token'] : '';
+		if ( '' === $t || ( 0 !== strpos( $t, self::PREFIX_ACCESS ) && 0 !== strpos( $t, self::PREFIX_REFRESH ) ) ) {
+			return self::rest_json( array( 'revoked' => true ) ); // RFC 7009 2.2: unknown tokens answer 200.
+		}
+		if ( ! self::begin() ) {
+			return self::busy();
+		}
 		$s  = self::store();
 		$hh = self::h( $t );
 		foreach ( $s['grants'] as $id => $g ) {
@@ -1123,6 +1268,7 @@ class TWDB_OAuth {
 				break;
 			}
 		}
+		self::end();
 		return self::rest_json( array( 'revoked' => true ) );
 	}
 
@@ -1159,14 +1305,20 @@ class TWDB_OAuth {
 			if ( (int) $g['access_exp'] < time() ) {
 				return null;
 			}
-			// Valid while the administrator who approved it still is one.
+			// Valid while the administrator who approved it still is one and may delegate to the acting user.
 			$user = get_user_by( 'id', (int) $g['user_id'] );
-			if ( ! $user || ! user_can( $user, 'manage_options' ) ) {
+			if ( ! $user || ! user_can( $user, 'manage_options' ) || ! TWDB_Settings::may_delegate( $user->ID, TWDB_Settings::acting_user_id() ) ) {
 				return null;
 			}
-			if ( time() - (int) ( isset( $g['last_used'] ) ? $g['last_used'] : 0 ) > 60 ) {
-				$s['grants'][ $id ]['last_used'] = time();
-				update_option( self::OPTION, $s, false );
+			if ( time() - (int) ( isset( $g['last_used'] ) ? $g['last_used'] : 0 ) > 60 && self::begin() ) {
+				// Re-read under the lock: writing back the copy read above could undo a revocation or a
+				// rotation that happened in between.
+				$fresh = self::store();
+				if ( isset( $fresh['grants'][ $id ] ) ) {
+					$fresh['grants'][ $id ]['last_used'] = time();
+					update_option( self::OPTION, $fresh, false );
+				}
+				self::end();
 			}
 			self::$current = $g + array(
 				'id'       => $id,
@@ -1227,13 +1379,18 @@ class TWDB_OAuth {
 	 * @return string|null
 	 */
 	public static function revoke_grant( $id ) {
-		$s = self::store();
+		$held = self::begin(); // Best effort: an administrator's revoke is never refused for a busy lock.
+		$s    = self::store();
 		if ( ! isset( $s['grants'][ $id ] ) ) {
+			self::end();
 			return null;
 		}
 		$name = isset( $s['grants'][ $id ]['client_name'] ) ? (string) $s['grants'][ $id ]['client_name'] : 'MCP client';
 		unset( $s['grants'][ $id ] );
 		self::save( $s );
+		if ( $held ) {
+			self::end();
+		}
 		return $name;
 	}
 

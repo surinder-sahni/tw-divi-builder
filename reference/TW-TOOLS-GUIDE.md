@@ -1,7 +1,7 @@
 # Tech Webers Divi 5 Builder - tools guide for AI clients
 
 This plugin exposes MCP tools that write Divi 5 content directly into WordPress.
-The other reference topics (from divi5-skill) teach the markup; this page maps their
+The other reference topics teach the markup; this page maps their
 workflow onto this plugin's tools.
 
 ## Build workflow

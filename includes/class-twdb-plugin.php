@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once TWDB_DIR . 'includes/class-twdb-security.php';
 require_once TWDB_DIR . 'includes/class-twdb-settings.php';
 require_once TWDB_DIR . 'includes/class-twdb-audit-log.php';
 require_once TWDB_DIR . 'includes/class-twdb-diagnostics.php';

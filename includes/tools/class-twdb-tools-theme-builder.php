@@ -161,8 +161,8 @@ class TWDB_Tools_Theme_Builder {
 			'exclude_from' => array_values( (array) get_post_meta( $id, '_et_exclude_from' ) ),
 		);
 		foreach ( array_keys( self::SLOTS ) as $slot ) {
-			$lid          = (int) get_post_meta( $id, '_et_' . $slot . '_layout_id', true );
-			$row          = array(
+			$lid = (int) get_post_meta( $id, '_et_' . $slot . '_layout_id', true );
+			$row = array(
 				'layout_id' => $lid,
 				'enabled'   => '1' === (string) get_post_meta( $id, '_et_' . $slot . '_layout_enabled', true ),
 				'title'     => $lid ? html_entity_decode( get_the_title( $lid ), ENT_QUOTES, 'UTF-8' ) : '',
@@ -237,7 +237,7 @@ class TWDB_Tools_Theme_Builder {
 		$use_on  = isset( $args['use_on'] ) ? array_map( array( __CLASS__, 'clean_condition' ), (array) $args['use_on'] ) : null;
 		$exclude = isset( $args['exclude_from'] ) ? array_map( array( __CLASS__, 'clean_condition' ), (array) $args['exclude_from'] ) : null;
 
-		$master  = self::master_id( true );
+		$master = self::master_id( true );
 		if ( ! $master ) {
 			throw new TWDB_Tool_Error( 'save_failed', 'Could not find or create the Theme Builder post.' );
 		}

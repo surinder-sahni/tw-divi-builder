@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-interactive
 description: Confirmed JSON structures for Divi 5 interactive modules — accordion, toggle, tabs, contact-form (all field types), signup, tooltip, dropdown, CF7, the full interaction trigger/target system, and canvas popup pattern.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Interactive Modules
@@ -727,4 +726,4 @@ For a button-triggered popup instead of auto-show, use `trigger: "click"` on the
 
 ---
 
-*DIVI5 Interactive Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Interactive Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

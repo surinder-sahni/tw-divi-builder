@@ -7,7 +7,7 @@
 > Target: **99% visual match at every supplied breakpoint, built from Divi's native modules.**
 > "99%" is something you MEASURE (≤ 1% pixel difference, §7), never something you claim.
 
-This file is written by the plugin author, not part of divi5-skill. Where it disagrees with another
+This file is written by the plugin author, not part of the general reference docs. Where it disagrees with another
 topic (DESIGN-PROCESS discovery / approval gate, PAGE-FROM-HTML "design it yourself", CONNECT
 "match a reference… rebuild in the user's own tokens"), **this file wins while a design is supplied.**
 

@@ -1,7 +1,6 @@
 ---
 name: divi5-design-process
 description: The reasoning/planning methodology for building Divi 5 pages. Read this FIRST. Ask the user focused discovery questions, then produce a written Page Plan before generating any JSON. Teaches how to think like a designer — discovery/intake, intent, narrative, information architecture, nesting strategy, module selection, design system, responsive plan, and self-critique.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Design Thinking & Planning Process
@@ -489,4 +488,4 @@ Blueprint:
 
 ---
 
-*DIVI5 Design Process Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Design Process Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

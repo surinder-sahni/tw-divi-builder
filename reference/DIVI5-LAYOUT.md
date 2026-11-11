@@ -1,7 +1,6 @@
 ---
 name: divi5-layout
 description: Section, row, column, group and group-carousel structure — flexbox system, responsive stacking, nesting rules and parent-child reference for Divi 5 JSON generation.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Layout Modules (Section, Row, Column, Group)
@@ -567,4 +566,4 @@ def make_equal_row(col_count, children_list, max_width="1280px"):
 
 ---
 
-*DIVI5 Layout Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Layout Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

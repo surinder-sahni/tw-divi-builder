@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-dynamic
 description: Source-verified JSON structures for Divi 5 dynamic-content modules — blog, portfolio family, post* (title/content/slider/nav), menu, search, login, sidebar, comments, map, plus the Loop Builder query system. These modules pull from WordPress content on the target site.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Dynamic Content Modules
@@ -463,7 +462,7 @@ Output of every module here depends on real WordPress content, so verify on a si
 
 ---
 
-*DIVI5 Dynamic Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Dynamic Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*
 
 ---
 

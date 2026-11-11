@@ -1,0 +1,24 @@
+Tech Webers Divi 5 MCP Builder - third-party notices
+====================================================
+
+Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
+The plugin as a whole is licensed GPL-2.0-or-later (see tw-divi-builder.php).
+
+The licences below require that these notices travel with every copy of the plugin.
+Please keep this file when redistributing.
+
+1. includes/class-twdb-oauth.php
+   Contains code adapted from software Copyright (c) The Imperfect Mind,
+   licensed under the GNU General Public License, version 2 or later.
+   Modified by Deepak Juneja / Tech Webers (2025-2026): renamed, PHP 7.4 syntax, simplified client
+   handling, acting-user model, audit logging, and the security hardening described in
+   SECURITY-FIXES.md (locking, refresh-token reuse detection, SSRF protection, rate limits).
+
+2. reference/*.md (except TW-TOOLS-GUIDE.md, DIVI5-MOCKUP-FIDELITY.md and DIVI5-HOUSE-RULES.md)
+   Divi 5 reference documents used under the MIT License; the full copyright and permission
+   notice is in reference/LICENSE-reference-docs.txt. Modified for this plugin.
+
+Some reference documents mention "Divi Connect" REST endpoints (e.g. /pages, /theme-builder).
+With this plugin use the equivalent MCP tools listed in reference/TW-TOOLS-GUIDE.md.
+
+Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.

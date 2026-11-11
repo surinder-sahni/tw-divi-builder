@@ -1,7 +1,6 @@
 ---
 name: divi5-modules-woocommerce
 description: Source-verified reference for the Divi 5 WooCommerce module family — shop/products grid, single-product element modules (title, price, images, add-to-cart, reviews, tabs, etc.), cart modules, and checkout modules. Requires WooCommerce active on the target site.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — WooCommerce Modules
@@ -200,4 +199,4 @@ The WooCommerce family is **fully render-confirmed (5.7.0)** against fixture pro
 
 ---
 
-*DIVI5 WooCommerce Modules Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 WooCommerce Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

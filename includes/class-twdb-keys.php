@@ -20,9 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class TWDB_Keys {
 
-	const OPTION = 'twdb_keys';
-	const PREFIX = 'twk_';
-	const MAX    = 20;
+	const OPTION      = 'twdb_keys';
+	const USED_OPTION = 'twdb_keys_used';
+	const PREFIX      = 'twk_';
+	const MAX         = 20;
 
 	/**
 	 * All keys, newest first. Hashes are included; never print them.
@@ -33,6 +34,12 @@ class TWDB_Keys {
 		$keys = get_option( self::OPTION, array() );
 		if ( ! is_array( $keys ) ) {
 			return array();
+		}
+		$used = get_option( self::USED_OPTION, array() );
+		foreach ( $keys as $id => $rec ) {
+			if ( is_array( $used ) && isset( $used[ $id ] ) && (int) $used[ $id ] > (int) ( isset( $rec['last_used'] ) ? $rec['last_used'] : 0 ) ) {
+				$keys[ $id ]['last_used'] = (int) $used[ $id ];
+			}
 		}
 		uasort(
 			$keys,
@@ -83,12 +90,17 @@ class TWDB_Keys {
 	 * @return bool
 	 */
 	public static function revoke( $id ) {
-		$keys = self::all();
-		if ( ! isset( $keys[ $id ] ) ) {
+		$keys = TWDB_Security::fresh_option( self::OPTION, array() );
+		if ( ! is_array( $keys ) || ! isset( $keys[ $id ] ) ) {
 			return false;
 		}
 		unset( $keys[ $id ] );
 		update_option( self::OPTION, $keys, false );
+		$used = get_option( self::USED_OPTION, array() );
+		if ( is_array( $used ) && isset( $used[ $id ] ) ) {
+			unset( $used[ $id ] );
+			update_option( self::USED_OPTION, $used, false );
+		}
 		return true;
 	}
 
@@ -106,17 +118,26 @@ class TWDB_Keys {
 		if ( ! $keys ) {
 			return null;
 		}
-		$hash = TWDB_Settings::hash_key( $key );
+		$hash  = TWDB_Settings::hash_key( $key );
+		$found = null;
 		foreach ( $keys as $id => $rec ) {
-			if ( isset( $rec['hash'] ) && hash_equals( (string) $rec['hash'], $hash ) ) {
-				if ( time() - (int) $rec['last_used'] > 60 ) {
-					$keys[ $id ]['last_used'] = time();
-					update_option( self::OPTION, $keys, false );
-				}
+			// Compare every record (no early exit) so timing does not depend on the key's position.
+			if ( isset( $rec['hash'] ) && hash_equals( (string) $rec['hash'], $hash ) && null === $found ) {
 				$rec['id'] = $id;
-				return $rec;
+				$found     = $rec;
 			}
 		}
-		return null;
+		if ( $found ) {
+			// last_used lives in its own option: writing the key list back from a request could otherwise
+			// restore a key an administrator revoked a moment earlier.
+			$used = get_option( self::USED_OPTION, array() );
+			$used = is_array( $used ) ? $used : array();
+			if ( time() - (int) ( isset( $used[ $found['id'] ] ) ? $used[ $found['id'] ] : 0 ) > 60 ) {
+				$used[ $found['id'] ] = time();
+				update_option( self::USED_OPTION, array_intersect_key( $used, $keys ), false );
+			}
+			$found['last_used'] = (int) $used[ $found['id'] ];
+		}
+		return $found;
 	}
 }

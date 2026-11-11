@@ -1,7 +1,6 @@
 ---
 name: divi5-base
 description: Core rules, nesting hierarchy, common mistakes and validation checklist for Divi 5 JSON generation. Always attach this file alongside any other DIVI5 skill files.
-author: Shashank Gupta @ divilove.com
 ---
 
 # DIVI5 Skill — Base Rules
@@ -562,4 +561,4 @@ deploy until every line passes.** A failure here means rework, not a warning.
 
 ---
 
-*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | Created by Shashank Gupta @ divilove.com*
+*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*

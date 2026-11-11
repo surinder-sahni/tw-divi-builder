@@ -4,7 +4,7 @@ A WordPress plugin that turns a Divi 5 site into an **MCP server**. AI clients s
 
 - **Endpoint:** `POST /wp-json/tw-divi/v1/mcp` (MCP Streamable HTTP, JSON-RPC 2.0, plain JSON responses with no SSE)
 - **Requirements:** WordPress 6.0+, PHP 7.4+. Divi 5 is needed for the Divi-specific tools; the plugin is safe to activate without it.
-- **Author:** Tech Webers - https://www.techwebers.com/
+- **Author:** Deepak Juneja - [www.techwebers.com](https://www.techwebers.com/)
 - **License:** GPL-2.0-or-later
 
 ## Install
@@ -100,9 +100,11 @@ Tools that error return MCP results with `isError: true` and a JSON body `{"erro
 - History keeps the last 300 write calls and connection events, plus failed write attempts, with who acted (key name, or app and approving administrator) and which item was touched.
 - Read-only mode hides and blocks every write tool. Whole tool groups can also be turned off.
 - Markup is validated (placeholder wrapper, balanced blocks, JSON attributes, no `attrs` wrapper) before anything is saved.
-- Media downloads go through `wp_safe_remote_get`, which blocks private and internal addresses.
+- Media downloads and client-metadata fetches block private, loopback, link-local (cloud metadata), CGNAT and reserved addresses on every redirect hop, pin the connection to the checked address, cap the size, and accept only media and document file types.
 - Draft previews use signed links that expire after 1 hour and are sent with `noindex`.
 
 ## Credits
 
-`reference/*.md` (except `TW-TOOLS-GUIDE.md`) comes from [divi5-skill](https://github.com/divilovewp/divi5-skill) v0.7.3 © 2026 Shashank Gupta (divilove.com) under the MIT License. See `reference/LICENSE-divi5-skill.txt`. `includes/class-twdb-oauth.php` is adapted from Wiplink (divilove.com) 2.3.6 © The Imperfect Mind (divilove.com), GPLv2 or later; see `NOTICE-wiplink.txt`. The rest of the plugin code is original Tech Webers work. Divi is a trademark of Elegant Themes; this plugin is not affiliated with Elegant Themes.
+Developed by **Deepak Juneja**, Tech Webers - [www.techwebers.com](https://www.techwebers.com/).
+
+Bundled third-party code and documents, and their licences, are listed in `THIRD-PARTY-NOTICES.txt`. Divi is a trademark of Elegant Themes; this plugin is not affiliated with Elegant Themes.
