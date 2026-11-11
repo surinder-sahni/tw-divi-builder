@@ -92,7 +92,9 @@ function reset_state() {
 	update_option( 'twdb_settings', array_merge( TWDB_Settings::defaults(), array( 'acting_user' => 1 ) ), false );
 	delete_option( 'twdb_keys' );
 	delete_option( 'twdb_keys_used' );
-	delete_option( 'twdb_oauth' );
+	foreach ( array( 'twdb_oauth', 'twdb_oauth_clients', 'twdb_oauth_codes', 'twdb_oauth_grants' ) as $o ) {
+		delete_option( $o );
+	}
 	remove_all_filters( 'pre_http_request' );
 	remove_all_filters( 'twdb_max_request_bytes' );
 	remove_all_filters( 'twdb_max_upload_bytes' );
@@ -192,11 +194,21 @@ function mk_page( $author, $status = 'draft', $title = 'Test page' ) {
 	);
 }
 
-/** OAuth store helpers (the store is a plain option). */
+/** OAuth store helpers (three plain options). */
 function oauth_store() {
-	wp_cache_delete( 'twdb_oauth', 'options' );
-	$s = get_option( 'twdb_oauth', array() );
-	return ( is_array( $s ) ? $s : array() ) + array( 'clients' => array(), 'codes' => array(), 'grants' => array() );
+	$s = array();
+	foreach ( array( 'clients', 'codes', 'grants' ) as $k ) {
+		wp_cache_delete( 'twdb_oauth_' . $k, 'options' );
+		$v       = get_option( 'twdb_oauth_' . $k, array() );
+		$s[ $k ] = is_array( $v ) ? $v : array();
+	}
+	return $s;
+}
+
+function oauth_save( $s ) {
+	foreach ( array( 'clients', 'codes', 'grants' ) as $k ) {
+		update_option( 'twdb_oauth_' . $k, $s[ $k ], false );
+	}
 }
 
 function pkce_pair() {
@@ -212,18 +224,18 @@ function register_client( $redirect = 'https://client.example.com/cb', $extra = 
 
 /** Put an authorization code in the store as the consent screen would after "Allow". */
 function plant_code( $cid, $challenge, $redirect = 'https://client.example.com/cb', $user = 1, $ttl = 300 ) {
-	$code                                         = bin2hex( random_bytes( 32 ) );
-	$s                                            = oauth_store();
+	$code                                  = bin2hex( random_bytes( 32 ) );
+	$s                                     = oauth_store();
 	$s['codes'][ hash( 'sha256', $code ) ] = array(
-		'client_id'    => $cid,
+		'client'       => $cid,
 		'client_name'  => 'Test client',
-		'user_id'      => $user,
+		'approver'     => $user,
 		'redirect_uri' => $redirect,
 		'challenge'    => $challenge,
 		'resource'     => '',
 		'expires'      => time() + $ttl,
 	);
-	update_option( 'twdb_oauth', $s, false );
+	oauth_save( $s );
 	return $code;
 }
 
@@ -406,9 +418,9 @@ t( '4a', 'Expired OAuth access token is refused with invalid_token', function ()
 	eq( 200, $st, 'fresh token works' );
 	$s = oauth_store();
 	foreach ( $s['grants'] as $id => $g ) {
-		$s['grants'][ $id ]['access_exp'] = time() - 5;
+		$s['grants'][ $id ]['access']['expires'] = time() - 5;
 	}
-	update_option( 'twdb_oauth', $s, false );
+	oauth_save( $s );
 	list( $st, , $h ) = rpc( 'ping', array(), bearer( $t['access_token'] ) );
 	eq( 401, $st, 'expired token' );
 	ok( false !== strpos( $h['WWW-Authenticate'], 'invalid_token' ), 'invalid_token challenge' );
@@ -518,9 +530,9 @@ t( '8a', 'Refresh tokens rotate; replay of a rotated token after the grace perio
 	// Move the rotation time past the grace window, then replay the old refresh token.
 	$s = oauth_store();
 	foreach ( $s['grants'] as $id => $g ) {
-		$s['grants'][ $id ]['rotated'] = time() - 60;
+		$s['grants'][ $id ]['previous_refresh']['rotated_at'] = time() - 60;
 	}
-	update_option( 'twdb_oauth', $s, false );
+	oauth_save( $s );
 	list( $st, $d ) = token( array( 'grant_type' => 'refresh_token', 'refresh_token' => $t['refresh_token'] ) );
 	eq( 400, $st, 'replay refused' );
 	list( $st ) = token( array( 'grant_type' => 'refresh_token', 'refresh_token' => $t2['refresh_token'] ) );
@@ -562,9 +574,9 @@ t( '8d', 'Token endpoint failures and client registrations are rate limited', fu
 
 t( '8e', 'Tokens are stored hashed; well-known metadata advertises only S256 and code flow', function () {
 	list( , $t ) = oauth_tokens();
-	$raw         = wp_json_encode( get_option( 'twdb_oauth' ) );
+	$raw         = wp_json_encode( oauth_store() );
 	ok( false === strpos( $raw, $t['access_token'] ) && false === strpos( $raw, $t['refresh_token'] ), 'no plain tokens stored' );
-	$m = TWDB_OAuth::metadata_server();
+	$m = TWDB_OAuth_Discovery::server_document();
 	eq( array( 'S256' ), $m['code_challenge_methods_supported'], 'S256 only' );
 	eq( array( 'code' ), $m['response_types_supported'], 'code only' );
 } );
@@ -773,10 +785,10 @@ t( '15b', 'SSRF: a redirect to an internal address is refused before it is reque
 } );
 
 t( '15c', 'Client ID metadata documents are fetched without redirects and never from internal hosts', function () {
-	$c = TWDB_OAuth::cimd_client( 'https://169.254.169.254/latest/meta-data/client.json' );
+	$c = TWDB_OAuth_Clients::from_document( 'https://169.254.169.254/latest/meta-data/client.json' );
 	ok( is_wp_error( $c ), 'internal CIMD refused' );
 	mock_http( array( 'https://93.184.216.34/client.json' => array( 302, '', array( 'location' => 'https://93.184.216.34/other.json' ) ) ) );
-	$c = TWDB_OAuth::cimd_client( 'https://93.184.216.34/client.json' );
+	$c = TWDB_OAuth_Clients::from_document( 'https://93.184.216.34/client.json' );
 	ok( is_wp_error( $c ), 'redirect not followed' );
 } );
 
@@ -948,7 +960,7 @@ t( 'X1', 'Uninstall removes options, keys, connections, transients and backups',
 		define( 'WP_UNINSTALL_PLUGIN', 'tw-divi-builder/tw-divi-builder.php' );
 	}
 	include TWDB_DIR . 'uninstall.php';
-	foreach ( array( 'twdb_settings', 'twdb_keys', 'twdb_oauth', 'twdb_audit_log' ) as $o ) {
+	foreach ( array( 'twdb_settings', 'twdb_keys', 'twdb_oauth_clients', 'twdb_oauth_grants', 'twdb_audit_log' ) as $o ) {
 		wp_cache_delete( $o, 'options' );
 		ok( false === get_option( $o ), $o . ' removed' );
 	}
@@ -964,6 +976,29 @@ t( 'X2', 'Lock is exclusive and released', function () {
 	TWDB_Security::unlock( 'unit_test' );
 	ok( TWDB_Security::lock( 'unit_test', 0.2 ), 'acquire after release' );
 	TWDB_Security::unlock( 'unit_test' );
+} );
+
+t( 'X3', 'Connections stored by version 1.4.1 and earlier keep working after the upgrade', function () {
+	$access  = 'twoa_' . bin2hex( random_bytes( 32 ) );
+	$refresh = 'twor_' . bin2hex( random_bytes( 32 ) );
+	update_option(
+		'twdb_oauth',
+		array(
+			'clients' => array( 'twcc_legacy' => array( 'name' => 'Legacy app', 'redirect_uris' => array( 'https://client.example.com/cb' ), 'auth' => 'none', 'secret_hash' => '', 'created' => time() ) ),
+			'codes'   => array(),
+			'grants'  => array( 'abc123' => array( 'user_id' => 1, 'client_id' => 'twcc_legacy', 'client_name' => 'Legacy app', 'created' => time(), 'last_used' => 0, 'resource' => '', 'access_hash' => hash( 'sha256', $access ), 'access_exp' => time() + 600, 'refresh_hash' => hash( 'sha256', $refresh ), 'refresh_exp' => time() + 86400 ) ),
+		),
+		false
+	);
+	TWDB_OAuth_Repository::upgrade();
+	wp_cache_delete( 'twdb_oauth', 'options' );
+	ok( false === get_option( 'twdb_oauth' ), 'old option removed after conversion' );
+	list( $st ) = rpc( 'ping', array(), bearer( $access ) );
+	eq( 200, $st, 'old access token still accepted' );
+	list( $st, $t ) = token( array( 'grant_type' => 'refresh_token', 'refresh_token' => $refresh, 'client_id' => 'twcc_legacy' ) );
+	eq( 200, $st, 'old refresh token still rotates' );
+	ok( 0 === strpos( $t['access_token'], 'twoa_' ), 'new access token issued' );
+	eq( 1, count( TWDB_OAuth::connections() ), 'listed under Connected people' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

@@ -561,7 +561,7 @@ class TWDB_Settings {
 		$origin    = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
 		$home_path = rtrim( isset( $home['path'] ) ? $home['path'] : '', '/' );
 		$checks    = array();
-		foreach ( array_keys( TWDB_OAuth::discovery_forms() ) as $path ) {
+		foreach ( array_keys( TWDB_OAuth::well_known_paths() ) as $path ) {
 			if ( '' === $home_path || 0 === strpos( $path, $home_path . '/' ) ) {
 				$checks[] = $origin . $path;
 			}

@@ -221,9 +221,9 @@ Severity uses: Critical / High / Medium / Low / Informational. "Confirmed (runti
 
 ## 6. Third-party branding (owner request)
 
-At the owner's request, references to the upstream projects' product names and website were removed from the UI, tool output, documentation and code comments, and the plugin is credited to **Deepak Juneja — www.techwebers.com**. The licences of the bundled third-party material **require** that its copyright notices stay with the code, so two notices were kept, consolidated and minimised:
+At the owner's request, references to the upstream projects' product names and website were removed from the UI, tool output, documentation and code comments, and the plugin is credited to **Deepak Juneja — www.techwebers.com**. The licences of the bundled third-party material **require** that its copyright notices stay with the code, so notices were kept, consolidated and minimised:
 
 - `reference/LICENSE-reference-docs.txt` — the MIT licence text with its original copyright line, verbatim (required by the MIT licence).
-- `THIRD-PARTY-NOTICES.txt` — the GPL copyright attribution for code adapted in `includes/class-twdb-oauth.php` (required by GPLv2 §1–2).
+- ~~`THIRD-PARTY-NOTICES.txt` — the GPL attribution for the sign-in code~~ — **no longer needed:** the sign-in (OAuth) server was replaced by an original implementation in `includes/class-twdb-oauth.php` and `includes/oauth/` (see `SECURITY-FIXES.md` §5), so its third-party notice was removed.
 
-Removing these would breach the licences and is a common reason for WordPress.org rejection.
+Removing the remaining notice while the reference documents are bundled would breach the MIT licence and is a common reason for WordPress.org rejection. Line numbers in this audit refer to the audited 1.4.0 code; the OAuth files have since been rewritten.
