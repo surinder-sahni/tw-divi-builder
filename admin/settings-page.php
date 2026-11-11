@@ -43,7 +43,7 @@ $twdb_fmt      = get_option( 'date_format' ) . ' ' . get_option( 'time_format' )
 $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 ?>
 <div class="wrap twdb-wrap">
-	<h1><?php esc_html_e( 'Divi 5 MCP Builder', 'tw-divi-builder' ); ?></h1>
+	<h1><?php esc_html_e( 'Tech Webers MCP Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
 	<p><?php esc_html_e( 'Connect Claude, ChatGPT, Codex, Gemini, DeepSeek Harness or any MCP app so it can build and edit this Divi 5 site.', 'tw-divi-builder' ); ?></p>
 
 	<?php if ( $msg && isset( $twdb_messages[ $msg ] ) ) : ?>

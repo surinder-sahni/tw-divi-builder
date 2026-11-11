@@ -1,4 +1,4 @@
-Divi 5 MCP Builder (merged build)
+Tech Webers MCP Builder for Divi 5 (merged build)
 =================================
 
 Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/

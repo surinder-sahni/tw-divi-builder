@@ -265,7 +265,7 @@ class TWDB_OAuth {
 			'authorization_servers'    => array( self::discovery_issuer() ),
 			'bearer_methods_supported' => array( 'header' ),
 			'scopes_supported'         => array( self::SCOPE ),
-			'resource_name'            => 'Tech Webers Divi 5 Builder on ' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'resource_name'            => 'Tech Webers MCP Builder for Divi 5 on ' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 		);
 	}
 
@@ -1017,7 +1017,7 @@ class TWDB_OAuth {
 		wp_print_styles( 'twdb-oauth' );
 		$style_tag = (string) ob_get_clean();
 		$html      = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-			. '<title>' . esc_html( $title ) . ' - Tech Webers Divi 5 Builder</title>' . $style_tag . '</head><body>'
+			. '<title>' . esc_html( $title ) . ' - Tech Webers MCP Builder for Divi 5</title>' . $style_tag . '</head><body>'
 			. $body
 			. '</body></html>';
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- assembled from esc_html / esc_url / esc_attr parts and wp_nonce_field; nothing raw reaches it.

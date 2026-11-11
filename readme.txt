@@ -1,5 +1,5 @@
-=== Divi 5 MCP Builder ===
-Contributors: techwebers
+=== Tech Webers MCP Builder for Divi 5 ===
+Contributors: deepak-juneja
 Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
@@ -12,7 +12,7 @@ Connect AI clients (Claude, ChatGPT, Codex, Gemini, Cursor, Grok Bot, any MCP cl
 
 == Description ==
 
-Tech Webers Divi 5 Builder adds a secure MCP (Model Context Protocol) server to WordPress at:
+Tech Webers MCP Builder for Divi 5 adds a secure MCP (Model Context Protocol) server to WordPress at:
 
 `https://your-site.com/wp-json/tw-divi/v1/mcp`
 
@@ -113,6 +113,7 @@ Third-party code and documents bundled with the plugin, and their licences, are 
 == Changelog ==
 
 = 1.4.1 =
+* Change: plugin renamed to "Tech Webers MCP Builder for Divi 5" (WordPress.org trademark rules). Settings and connections are unaffected.
 * Security: media import and client-metadata fetches now refuse private, loopback, link-local (cloud metadata), CGNAT, reserved and IPv6-embedded addresses on every redirect hop (also on WordPress versions whose core check does not), check all A and AAAA records, pin the connection to the checked address (DNS rebinding) and cap the download while streaming.
 * Security: media import accepts only image, audio, video and document types; active content (HTML, JavaScript, SVG, XML, PHP) is refused even when the acting user is an administrator.
 * Security: OAuth refresh-token reuse detection; a replayed, already-rotated refresh token ends the connection. The token store is now updated under a lock, so authorization codes cannot be redeemed twice by concurrent requests and a revoked connection cannot be restored by a concurrent request.

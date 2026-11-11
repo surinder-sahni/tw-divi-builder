@@ -154,7 +154,7 @@ class TWDB_Tools_Reference {
 				);
 			}
 			return array(
-				'source' => 'Bundled Divi 5 reference (Divi 5.16), Tech Webers Divi 5 MCP Builder by Deepak Juneja - https://www.techwebers.com/',
+				'source' => 'Bundled Divi 5 reference (Divi 5.16), Tech Webers MCP Builder for Divi 5 by Deepak Juneja - https://www.techwebers.com/',
 				'topics' => $list,
 				'advice' => 'Read "rules" first, then "layout", "styling" and the module topics you need. Use "connect" for token discipline.',
 			);

@@ -1,8 +1,8 @@
-# WordPress.org Readiness — Tech Webers Divi 5 MCP Builder 1.4.1
+# WordPress.org Readiness — Tech Webers MCP Builder for Divi 5 1.4.1
 
 Assessment against the WordPress.org Plugin Directory guidelines and Plugin Review Team expectations, after the fixes in `SECURITY-FIXES.md`. Approval is decided by the Plugin Review Team; this document lists what was checked and what still needs work. It is not a guarantee of acceptance.
 
-**Overall:** the security blockers found in the audit are fixed and tested. **Two items must still be addressed before submission** (plugin name / trademark and the WordPress.org username in `Contributors`), plus a few recommended clean-ups.
+**Overall:** the security blockers found in the audit are fixed and tested, the plugin has been renamed, and `Contributors` is set to the owner's WordPress.org username. A few recommended clean-ups remain.
 
 ---
 
@@ -38,18 +38,18 @@ Assessment against the WordPress.org Plugin Directory guidelines and Plugin Revi
 | Prefixing | ✅ | `TWDB_` / `twdb_` throughout; the shared `DONOTCACHEPAGE` constant is annotated. |
 | PHP 7.4+ compatibility | ✅ (static) | PHPCompatibilityWP clean; runtime tested on PHP 8.3 only. |
 | Coding standards | ⚠️ Minor | 0 errors, 12 warnings (see §4). |
-| **Trademarks in plugin name** | ❌ **Must fix** | Display name "Divi 5 MCP Builder" **starts with** "Divi", a trademark of Elegant Themes. WordPress.org does not allow names that begin with another company's trademark. |
-| **`Contributors` field** | ❌ **Verify** | `Contributors: techwebers` must be an existing WordPress.org username belonging to you (e.g. Deepak Juneja's WordPress.org account). |
-| `Tested up to: 7.1` | ⚠️ Verify | Must equal the latest **released** WordPress major version on the day you submit. |
+| Trademarks in plugin name | ✅ Fixed | Renamed from "Divi 5 MCP Builder" (which started with Elegant Themes' trademark "Divi") to **"Tech Webers MCP Builder for Divi 5"** in the plugin header, readme, admin page, MCP server info, OAuth pages and docs. Settings, options and connections are unaffected. |
+| `Contributors` field | ✅ Set | `Contributors: deepak-juneja` (the owner's WordPress.org username). |
+| `Tested up to: 7.1` | ✅ Current | WordPress 7.1 (7.1.4, 28 Oct 2026) is the latest release. 7.2 is scheduled for 8 Dec 2026: change this to 7.2 if you submit after that and have tested on it. |
 | Inline `<script>` / `<style>` in admin page | ⚠️ Recommended | `admin/settings-page.php:351` (`<style>`) and `:362` (`<script>`) print inline blocks. Reviewers increasingly ask for `wp_enqueue_script()`/`wp_add_inline_script()` and `wp_add_inline_style()`. Functionally safe (no user data inside, values escaped). |
 | Slug contains a trademark | ⚠️ Possible question | `tw-divi-builder` does not *start* with the trademark, which is usually accepted, but reviewers may suggest a slug such as `tw-mcp-builder-for-divi`. A slug cannot be changed after approval, so decide before submitting. Changing it later would also change the text domain and option prefix expectations. |
 | Plugin Check (PCP) | ⏳ Not run | The Plugin Check plugin could not be downloaded in the audit environment. Run it on a staging site before submitting. |
 
 ## 3. Remaining issues and recommended actions (in priority order)
 
-1. **Rename the display name** to put your brand first, e.g. **"Tech Webers MCP Builder for Divi 5"**. Change it in the `Plugin Name:` header (`tw-divi-builder.php`), the `=== … ===` line of `readme.txt`, `serverInfo.title` in `includes/class-twdb-mcp-server.php`, and the `resource_name` / page titles in `includes/class-twdb-oauth.php`. This is a text-only change; it does not affect settings or connections. It was **not** done here because the product name is your decision.
-2. **Set `Contributors:`** in `readme.txt` to your WordPress.org username(s).
-3. **Set `Tested up to:`** to the current WordPress release when you submit.
+1. ~~Rename the display name~~ — done: "Tech Webers MCP Builder for Divi 5".
+2. ~~Set `Contributors:`~~ — done: `deepak-juneja`.
+3. **Keep `Tested up to:` current**: 7.1 today; 7.2 after its release on 8 Dec 2026 (once tested).
 4. **Run Plugin Check** (Tools > Plugin Check) on staging and address anything it reports.
 5. **Move the admin page's inline `<style>`/`<script>`** into `wp_add_inline_style()` / `wp_add_inline_script()` on the `admin_enqueue_scripts` hook for the settings screen.
 6. **Run the manual tests** in `SECURITY-TEST-REPORT.md` §5 on a staging site with Divi 5 and real MCP clients.
@@ -69,9 +69,9 @@ Assessment against the WordPress.org Plugin Directory guidelines and Plugin Revi
 
 ## 5. Submission checklist
 
-- [ ] Display name no longer starts with "Divi"
-- [ ] `Contributors:` = your WordPress.org username
-- [ ] `Tested up to:` = current WordPress release
+- [x] Display name no longer starts with "Divi"
+- [x] `Contributors:` = your WordPress.org username (`deepak-juneja`)
+- [x] `Tested up to:` = current WordPress release (7.1, as of 11 Nov 2026)
 - [ ] Plugin Check run, findings addressed
 - [ ] Manual staging tests (Divi 5, real clients, MySQL, PHP 7.4) done
 - [ ] Release zip built without `tests/`, `phpcs.xml.dist`, `SECURITY-*.md`, `WORDPRESS-ORG-READINESS.md`

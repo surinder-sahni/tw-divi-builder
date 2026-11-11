@@ -1,4 +1,4 @@
-# Tech Webers Divi 5 Builder
+# Tech Webers MCP Builder for Divi 5
 
 A WordPress plugin that turns a Divi 5 site into an **MCP server**. AI clients such as Claude, ChatGPT, Codex, Gemini CLI, Cursor and Grok Bot can then build and edit the site: pages, global colors and variables, presets, Theme Builder templates, library Components, CSS, menus, media and SEO.
 

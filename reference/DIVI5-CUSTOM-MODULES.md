@@ -362,6 +362,6 @@ When generating JSON that includes custom modules, always note the required plug
 
 ---
 
-*DIVI5 Custom Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers Divi 5 MCP Builder*
+*DIVI5 Custom Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
 *Re-confirmed on Divi 5.16.0 (2026-10-21): the example above, installed as written, registered and rendered; `render_callback` received five arguments.*
 *Render-confirmed + corrected on Divi 5.9.0 (2026-07-21) against a real 3-module pack — see the status note at the top.*
