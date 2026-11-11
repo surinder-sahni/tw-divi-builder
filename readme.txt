@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,13 @@ Deleting the plugin removes its settings, key hashes, sign-in connections, histo
 The sign-in server in `includes/class-twdb-oauth.php` is adapted from Wiplink by The Imperfect Mind (divilove.com), GPLv2 or later; see NOTICE-wiplink.txt. The Divi 5 reference documents in `/reference` come from divi5-skill v0.7.3 by Shashank Gupta (divilove.com), https://github.com/divilovewp/divi5-skill, MIT License (see reference/LICENSE-divi5-skill.txt). Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: "house-rules" reference topic with the owner's defaults: section side padding 50px / 30px / 20px (desktop / tablet / phone), rows 100% wide, 16px gaps (row columnGap/rowGap, column and group rowGap), equal-size cards in a row, native tabs by default, no look-alike sections, a responsive mobile menu, and uploaded designs copied exactly with nothing added.
+* New: front-end helpers (Access settings > "Helper CSS and JS", on by default): buttons never change letter-spacing on hover (opt out with class twdb-keep-ls), equal-height card rows (class twdb-equal-cards on the row), and custom tabs made of buttons and rows with a small script (classes twdb-tabs / twdb-tab-btn / twdb-tab-panel; keyboard and ARIA support, deep links, all panels visible without JS).
+* New: the markup validator warns when two adjacent sections have the identical layout, or three or more share the same multi-column layout.
+* Change: the header/footer navigation guidance now requires a real responsive divi/menu instead of a row of links.
+* Change: SKILL.md lists the house rules at the top; the MCP instructions tell the AI to read them first.
 
 = 1.3.0 =
 * New: "mockup" reference topic (DIVI5-MOCKUP-FIDELITY.md). When you supply a mockup, Figma, PDF or HTML, the AI skips discovery/plan approval and reproduces your design exactly with native Divi modules: design inventory, exact values on every module (no preset/default leakage), native module mapping, assets, draft build, and a measure-and-fix loop targeting <= 1% pixel difference per breakpoint, with an honest report.

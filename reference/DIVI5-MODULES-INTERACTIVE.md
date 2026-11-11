@@ -104,6 +104,8 @@ Tabbed panels. `tabs` is **NOT self-closing**. `tab` **IS self-closing**. Confir
 }
 ```
 
+> **House rule:** use this native `divi/tabs` whenever the panels hold text/simple content. If a panel needs a **two-column (or any multi-column) layout**, build **custom tabs from `divi/button`s + `divi/row`s + the plugin's JS** instead — exact classes and markup in `DIVI5-HOUSE-RULES.md` §4.
+
 **Confirmed (real-render tested):** First tab is active by default. Other tabs render as clickable labels in a tab bar. On mobile the tab bar remains a horizontal row (may scroll). Place inside a narrow row (`max_width: '900px'`) to avoid overly wide tab content areas.
 
 ---

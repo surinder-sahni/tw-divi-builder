@@ -208,6 +208,8 @@ Renders a WordPress nav menu with logo + optional cart/search icons. Self-closin
 
 `fullwidth-menu` is the same module for a **fullwidth section**.
 
+> **House rule — the mobile menu must be responsive** (hamburger ≤980px, collapsible submenus, full-width panel with its own background, ≥44px tap targets, logo scaled, no horizontal scroll at 390px): checklist in `DIVI5-HOUSE-RULES.md` §6. Always set `menuMobile.advanced.collapsible: "on"`.
+
 ### Collapsible mobile menu (NEW in 5.16.0 — ✓ render-confirmed 5.16.0)
 
 On a phone the hamburger opens the whole menu with every submenu already expanded. One switch makes each

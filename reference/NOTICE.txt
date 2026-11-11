@@ -1,4 +1,4 @@
-The Markdown files in this folder (except TW-TOOLS-GUIDE.md, DIVI5-MOCKUP-FIDELITY.md and this NOTICE) are
+The Markdown files in this folder (except TW-TOOLS-GUIDE.md, DIVI5-MOCKUP-FIDELITY.md, DIVI5-HOUSE-RULES.md and this NOTICE) are
 from divi5-skill v0.7.3 by Shashank Gupta (divilove.com),
 https://github.com/divilovewp/divi5-skill, used under the MIT License
 (see LICENSE-divi5-skill.txt). They are bundled unmodified so AI clients can read

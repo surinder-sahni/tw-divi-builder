@@ -24,6 +24,7 @@ class TWDB_Tools_Reference {
 			'plugin-guide'        => array( 'TW-TOOLS-GUIDE.md', 'How this plugin\'s tools map to the Divi 5 workflow (read with "rules").' ),
 			'skill'               => array( 'SKILL.md', 'Overview, mandatory build workflow, critical markup rules, which file to read when.' ),
 			'rules'               => array( 'DIVI5-BASE.md', 'Core block-markup rules, nesting, validation, common mistakes. Read first.' ),
+			'house-rules'         => array( 'DIVI5-HOUSE-RULES.md', 'THE OWNER\'S DEFAULTS - read before writing markup: section/row padding and width, 16px gaps, equal cards, tabs, no look-alike sections, mobile menu, uploaded designs copied exactly.' ),
 			'mockup'              => array( 'DIVI5-MOCKUP-FIDELITY.md', 'USER SUPPLIED A MOCKUP / FIGMA / PDF / HTML: build it exactly (99% target) with native modules, then measure and fix. Read this instead of design-process.' ),
 			'design-process'      => array( 'DIVI5-DESIGN-PROCESS.md', 'Discovery questions, page planning and approval before markup.' ),
 			'page-from-html'      => array( 'DIVI5-PAGE-FROM-HTML.md', 'Design a new page as HTML first, then compose it in Divi.' ),

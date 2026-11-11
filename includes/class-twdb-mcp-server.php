@@ -261,7 +261,8 @@ class TWDB_MCP_Server {
 	 */
 	private static function instructions() {
 		return 'You are connected to a WordPress site through the Tech Webers Divi 5 Builder plugin. '
-			. 'If the user supplies a mockup, Figma, PDF or HTML, call get_divi_reference topic "mockup" first and reproduce their design exactly (native Divi modules, 99% visual match, measured) instead of designing your own. '
+			. 'Always read get_divi_reference topic "house-rules" before writing markup (owner defaults: section side padding 50/30/20px, rows 100% wide, 16px gaps, equal-size cards, native tabs, no look-alike sections, responsive mobile menu). '
+			. 'If the user supplies a mockup, Figma, PDF or HTML, call get_divi_reference topic "mockup" first and reproduce their design exactly (native Divi modules, 99% visual match, measured) instead of designing your own; an uploaded image or HTML file is the specification: copy it exactly and add nothing. '
 			. 'Workflow: 1) call site_info, 2) call get_divi_reference (topic "rules" first, then the topics you need) to learn the Divi 5 block markup, '
 			. '3) call get_design_system and build with its exact $variable(...)$ tokens (never invent gcid-/gvid- ids), '
 			. '4) create_page / update_page with markup wrapped in <!-- wp:divi/placeholder --> ... <!-- /wp:divi/placeholder -->, every block with "builderVersion", '

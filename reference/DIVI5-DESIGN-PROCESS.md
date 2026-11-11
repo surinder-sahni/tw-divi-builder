@@ -308,6 +308,8 @@ State per-section how it adapts (don't leave it to chance):
 
 ---
 
+> 🏠 **House rule — no look-alike sections** (HOUSE-RULES §5): never two sections with the same structure and styling, never two card grids in a row, at most one equal card grid per page. Applies to pages you design, not to a supplied design.
+
 ## 8b. Avoid AI-design clichés (read "designed," not "AI-generated")
 
 A page can be **valid and thoughtless at once**: correct modules, but the instantly-recognisable "AI default" look. That look — not broken markup — is the #1 reason output reads as generic. The fix isn't more decoration. It's **grounding every choice in the brief and a coherent design system**, with deliberate hierarchy and restraint.

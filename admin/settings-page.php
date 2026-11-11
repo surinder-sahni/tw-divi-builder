@@ -256,6 +256,10 @@ $twdb_post = esc_url( admin_url( 'admin-post.php' ) );
 					</td>
 				</tr>
 				<tr>
+					<th scope="row"><?php esc_html_e( 'Helper CSS and JS', 'tw-divi-builder' ); ?></th>
+					<td><label><input type="checkbox" name="helpers" value="1" <?php checked( ! isset( $settings['helpers'] ) || ! empty( $settings['helpers'] ) ); ?> /> <?php esc_html_e( 'Load a few KB of front-end helpers the AI skill relies on: buttons never change letter-spacing on hover, equal-height card rows (class twdb-equal-cards) and custom tabs made of buttons and rows (classes twdb-tabs / twdb-tab-btn / twdb-tab-panel). Leave on unless you use your own CSS for these.', 'tw-divi-builder' ); ?></label></td>
+				</tr>
+				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="allow_app_passwords" value="1" <?php checked( ! empty( $settings['allow_app_passwords'] ) ); ?> /> <?php esc_html_e( 'Also accept WordPress Application Passwords (Basic auth). Requests then run as that user.', 'tw-divi-builder' ); ?></label></td>
 				</tr>

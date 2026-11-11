@@ -10,12 +10,23 @@ file routes to focused reference files — read only the ones a task needs.
 
 ## 🎯 MODE CHECK FIRST — did the user supply a design?
 
-If the user gave you a **mockup (image / PDF), a Figma link, or HTML/CSS** to build from, do NOT run the
+If the user gave you a **mockup (an uploaded/pasted image or HTML file, PDF), a Figma link, or HTML/CSS** to build from, do NOT run the
 discovery → plan → approval workflow below and do NOT design anything yourself. Their design is the
 specification: read **`DIVI5-MOCKUP-FIDELITY.md`** (topic `mockup`) and follow it. It means: copy every
 section, word, font, colour and spacing exactly, build with Divi's native modules, measure the result
 against the design (target ≤ 1% pixel difference) and fix until it matches. Only when there is **no**
 supplied design does the workflow below apply.
+
+## 🏠 HOUSE RULES (always apply; full detail + JSON in `DIVI5-HOUSE-RULES.md`, topic `house-rules`)
+Read `house-rules` before writing markup. A supplied design wins over these wherever it states a value.
+- **Section** side padding **50px desktop / 30px tablet / 20px phone**. **Row** `width` + `maxWidth` **100%**, no side padding.
+- **Gaps 16px:** row `columnGap`/`rowGap`, column + group `rowGap` (flex column).
+- **Cards in a row are equal size:** equal columns, class `twdb-equal-cards` on the row, one group/blurb card per column.
+- **Buttons never change letter-spacing on hover** (same value in rest + hover; default `0px`).
+- **Tabs:** native `divi/tabs` by default; **buttons + rows + the plugin's JS** (`twdb-tabs`, `twdb-tab-btn`, `twdb-tab-panel`) only when a panel needs a multi-column layout.
+- **No look-alike sections** (never two card grids in a row; at most one equal card grid per page) — for pages you design.
+- **Mobile menu** is a real responsive `divi/menu` (hamburger ≤980px, collapsible submenus, 44px targets), verified at 390px.
+- **Uploaded image / HTML = the spec:** copy it exactly, add nothing from your side.
 
 ## 🚦 MANDATORY workflow for building a page (do NOT skip) — when no design was supplied
 
@@ -103,6 +114,7 @@ Detail: `DIVI5-CONNECT.md` §3.
 | File | When to read |
 |------|---------------|
 | `DIVI5-BASE.md` | **Always** — core rules, nesting, validation, common mistakes |
+| `DIVI5-HOUSE-RULES.md` | **Always** — the owner's defaults: section/row padding + width, 16px gaps, equal-size cards, tabs, no look-alike sections, mobile menu, uploaded designs copied exactly |
 | `DIVI5-MOCKUP-FIDELITY.md` | **The user supplied a mockup / Figma / PDF / HTML** — build it exactly (99% target), native modules, measure and fix. Read this INSTEAD of the discovery/plan steps |
 | `DIVI5-DESIGN-PROCESS.md` | **Always (no supplied design)** — discovery questions + page planning before JSON |
 | `DIVI5-CONNECT.md` | Publishing live via the Divi Connect plugin (read design system, create pages, manage tokens) |
@@ -124,7 +136,7 @@ Detail: `DIVI5-CONNECT.md` §3.
 
 ## Typical combinations
 
-> Always start with **BASE + DESIGN-PROCESS**.
+> Always start with **BASE + HOUSE-RULES** (+ DESIGN-PROCESS when you design the page yourself).
 
 - **User supplied a mockup / HTML / Figma:** MOCKUP-FIDELITY + BASE + LAYOUT + STYLING + MODULES-CONTENT (+ the module topics the design uses)
 - **Landing page (JSON only):** BASE + DESIGN-PROCESS + LAYOUT + STYLING + MODULES-CONTENT + PATTERNS

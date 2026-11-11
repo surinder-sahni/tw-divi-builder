@@ -41,6 +41,7 @@ workflow onto this plugin's tools.
 
 ## Markup essentials (summary - see `rules` for detail)
 
+- **Always read topic `house-rules` before writing markup** (section padding 50/30/20px, rows 100%, 16px gaps, equal-size cards via `twdb-equal-cards`, tabs, no look-alike sections, responsive mobile menu).
 - **User supplied a mockup / HTML / Figma?** Read topic `mockup` first: copy the design exactly with native modules, build as a draft, compare to the design with `render_page` + a browser, and fix with `get_page_tree` / `edit_page_modules` until it matches.
 - Buttons: write `letterSpacing` in BOTH the resting `value` and the `hover` state (same value, default `"0px"`) so the text never changes spacing on hover.
 - Whole page inside one `divi/placeholder`. Top level: `divi/section` (or a section Component).

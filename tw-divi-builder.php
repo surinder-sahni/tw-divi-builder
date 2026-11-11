@@ -3,7 +3,7 @@
  * Plugin Name:       Divi 5 MCP Builder
  * Plugin URI:        https://www.techwebers.com/
  * Description:       Lets AI clients (Claude, ChatGPT, Codex, Gemini, Cursor, Grok Bot and other MCP clients) build and edit Divi 5 websites through a secure MCP server: pages, design system, presets, Theme Builder, library, CSS, menus, media and SEO.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Tech Webers
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TWDB_VERSION', '1.3.0' );
+define( 'TWDB_VERSION', '1.4.0' );
 define( 'TWDB_FILE', __FILE__ );
 define( 'TWDB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TWDB_URL', plugin_dir_url( __FILE__ ) );

@@ -1,0 +1,33 @@
+/*
+ * Divi 5 MCP Builder - helper CSS. Loaded on the front end (Settings > Access settings > "Helper CSS and JS").
+ * Small, opt-in hooks used by the AI skill. Safe to leave on: nothing here matches unless a class is present,
+ * except the button hover guard.
+ */
+
+/* 1. Buttons never change letter-spacing on hover (opt out per button with the class twdb-keep-ls). */
+.et_pb_button:not(.twdb-keep-ls, .twdb-keep-ls *):hover {
+	letter-spacing: 0 !important;
+}
+
+/* 2. Equal-height cards: put the class twdb-equal-cards on the ROW. Every card (group, blurb, ...) fills its column. */
+.twdb-equal-cards {
+	align-items: stretch;
+}
+.twdb-equal-cards > .et_pb_column,
+.twdb-equal-cards > .et_flex_column {
+	display: flex;
+	flex-direction: column;
+	align-self: stretch;
+}
+.twdb-equal-cards > .et_pb_column > :only-child,
+.twdb-equal-cards > .et_flex_column > :only-child {
+	flex: 1 1 auto;
+}
+
+/* 3. Custom tabs (buttons + rows): see twdb-tabs.js. Without JS every panel stays visible. */
+.twdb-tabs.twdb-js .twdb-tab-panel:not(.is-active) {
+	display: none !important;
+}
+.twdb-tabs .twdb-tab-btn {
+	cursor: pointer;
+}

@@ -104,6 +104,7 @@ class TWDB_Markup {
 			'warnings' => array(),
 		);
 		self::walk( $blocks, null, $issues );
+		self::check_section_repetition( $blocks, $issues );
 		$errors   = array_merge( $errors, array_unique( $issues['errors'] ) );
 		$warnings = array_merge( $warnings, array_slice( array_unique( $issues['warnings'] ), 0, 40 ) );
 
@@ -163,6 +164,89 @@ class TWDB_Markup {
 			}
 			if ( ! empty( $b['innerBlocks'] ) ) {
 				self::walk( $b['innerBlocks'], $name, $issues );
+			}
+		}
+	}
+
+	/**
+	 * Collect divi/section blocks in document order.
+	 *
+	 * @param array $blocks Blocks.
+	 * @param array $out    Sections (by ref).
+	 */
+	private static function collect_sections( $blocks, &$out ) {
+		foreach ( $blocks as $b ) {
+			if ( empty( $b['blockName'] ) ) {
+				continue;
+			}
+			if ( 'divi/section' === $b['blockName'] ) {
+				$out[] = $b;
+				continue;
+			}
+			if ( ! empty( $b['innerBlocks'] ) ) {
+				self::collect_sections( $b['innerBlocks'], $out );
+			}
+		}
+	}
+
+	/**
+	 * Structure signature of a block: names, column widths, nesting. Content and colours are ignored.
+	 *
+	 * @param array $b Block.
+	 * @return array [ signature string, number of columns ]
+	 */
+	private static function structure_signature( $b ) {
+		$sig  = $b['blockName'];
+		$cols = 0;
+		if ( 'divi/column' === $b['blockName'] ) {
+			$cols = 1;
+			$w    = isset( $b['attrs']['module']['decoration']['sizing']['desktop']['value']['flexType'] ) ? $b['attrs']['module']['decoration']['sizing']['desktop']['value']['flexType'] : '';
+			$sig .= '[' . $w . ']';
+		}
+		$kids = array();
+		if ( ! empty( $b['innerBlocks'] ) ) {
+			foreach ( $b['innerBlocks'] as $c ) {
+				if ( empty( $c['blockName'] ) ) {
+					continue;
+				}
+				$r      = self::structure_signature( $c );
+				$kids[] = $r[0];
+				$cols  += $r[1];
+			}
+		}
+		return array( $sig . ( $kids ? '(' . implode( ',', $kids ) . ')' : '' ), $cols );
+	}
+
+	/**
+	 * Warn when sections repeat the same layout (e.g. two card grids back to back).
+	 *
+	 * @param array $blocks Blocks.
+	 * @param array $issues Issues (by ref).
+	 */
+	private static function check_section_repetition( $blocks, &$issues ) {
+		$sections = array();
+		self::collect_sections( $blocks, $sections );
+		if ( count( $sections ) < 2 ) {
+			return;
+		}
+		$sigs   = array();
+		$counts = array();
+		foreach ( $sections as $i => $sec ) {
+			$r             = self::structure_signature( $sec );
+			$sigs[ $i ]    = $r;
+			if ( $r[1] >= 2 ) {
+				$counts[ $r[0] ] = isset( $counts[ $r[0] ] ) ? $counts[ $r[0] ] + 1 : 1;
+			}
+		}
+		for ( $i = 1; $i < count( $sigs ); $i++ ) {
+			if ( $sigs[ $i ][1] >= 2 && $sigs[ $i ][0] === $sigs[ $i - 1 ][0] ) {
+				$issues['warnings'][] = sprintf( 'Sections %d and %d have the identical layout (same columns and modules). Do not build symmetric look-alike sections (e.g. two card grids in a row): vary the shape of one of them. Ignore only if the supplied design repeats it.', $i, $i + 1 );
+			}
+		}
+		foreach ( $counts as $n ) {
+			if ( $n >= 3 ) {
+				$issues['warnings'][] = sprintf( '%d sections share the same multi-column layout. Vary the layouts across the page unless the supplied design repeats them.', $n );
+				break;
 			}
 		}
 	}

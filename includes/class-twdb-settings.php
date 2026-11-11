@@ -30,6 +30,7 @@ class TWDB_Settings {
 			'allow_url_key'       => false,
 			'allow_path_key'      => true,
 			'allow_oauth'         => true,
+			'helpers'             => true,
 		);
 	}
 
@@ -230,6 +231,7 @@ class TWDB_Settings {
 		$settings['allow_app_passwords'] = ! empty( $_POST['allow_app_passwords'] );
 		$settings['allow_url_key']       = ! empty( $_POST['allow_url_key'] );
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
+		$settings['helpers']             = ! empty( $_POST['helpers'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
