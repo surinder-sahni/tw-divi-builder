@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Shashank Gupta (divilove.com)
+Modifications and plugin integration Copyright (c) 2026 Deepak Juneja, Tech Webers (https://www.techwebers.com/)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
