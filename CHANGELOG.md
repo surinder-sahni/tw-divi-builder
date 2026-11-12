@@ -2,6 +2,13 @@
 
 All notable changes to Tech Webers MCP Builder for Divi 5.
 
+## 1.4.4
+
+* Fix (UTF-8): `TWDB_Text::cut()` never returns part of a character. A start offset inside a multibyte character now moves forward to the next character (it used to move back and repeat text from the previous page), the byte budget is never exceeded, invalid UTF-8 bytes are dropped from the output, and the result no longer depends on mbstring. The new `TWDB_Text::range()` gives the exact byte range, and get_divi_reference returns `next_offset` from it so consecutive pages tile the text exactly. `max_chars` and `offset` are clamped to their documented ranges.
+* Security (code policy): existing values are preserved by block type, attribute path and number of occurrences, so code a person added stays where it is, but the AI can no longer copy it into another module or attribute or duplicate it. A final, independent check refuses any save whose result would contain more scripts, embeds or event handlers than the stored content. Page titles, excerpts and library item titles are cleaned by the same policy.
+* Fix (upgrade): sites upgrading from 1.4.2 or earlier that never saved the plugin settings (for example network sub-sites) but have connector keys now keep keys inside the connector address working, as before; sites without keys and new installations keep the safer default (off).
+* Developers: standalone `tests/unit/text-test.php` (no WordPress, no PHPUnit), new security tests for upgrades, key storage and rotation, malformed URLs, download clean-up and the code policy.
+
 ## 1.4.3
 
 * Security / WordPress.org compliance: AI clients can no longer add executable code. Scripts, iframes, objects and embeds, inline event handlers, javascript:/vbscript: and non-image data: URLs, Divi custom attributes named on*, and script-like CSS are removed on the server in every tool that saves pages, modules, library items, Theme Builder layouts, presets, variables or CSS. Existing content that is sent back unchanged (for example a Code module added by a person) is kept exactly as it is. The 1.4.2 setting "Allow the AI to add scripts and embeds" is removed.

@@ -46,11 +46,11 @@ class TWDB_Backups {
 	/**
 	 * Create a backup record.
 	 *
-	 * @param string $kind     Kind (post|global_colors|global_variables|presets|plugin_css|wp_custom_css).
-	 * @param string $object   Object key (post id or option name).
-	 * @param mixed  $payload  Data to keep.
-	 * @param string $label    Human label.
-	 * @param string $reason   Why.
+	 * @param string     $kind    Kind (post|global_colors|global_variables|presets|plugin_css|wp_custom_css).
+	 * @param string|int $object  Object key (post id or option name).
+	 * @param mixed      $payload Data to keep.
+	 * @param string     $label   Human label.
+	 * @param string     $reason  Why.
 	 * @return int Backup ID.
 	 */
 	public static function create( $kind, $object, $payload, $label, $reason ) {

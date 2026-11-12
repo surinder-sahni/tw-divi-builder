@@ -89,7 +89,7 @@ function fresh_ip() {
 function reset_state() {
 	wp_set_current_user( 0 );
 	fresh_ip();
-	update_option( 'twdb_settings', array_merge( TWDB_Settings::defaults(), array( 'acting_user' => 1 ) ), false );
+	update_option( 'twdb_settings', array_merge( TWDB_Settings::defaults(), array( 'acting_user' => 1 ) ), true ); // Autoloaded, as the plugin stores it.
 	delete_option( 'twdb_keys' );
 	delete_option( 'twdb_keys_used' );
 	foreach ( array( 'twdb_oauth', 'twdb_oauth_clients', 'twdb_oauth_codes', 'twdb_oauth_grants' ) as $o ) {
@@ -131,13 +131,13 @@ function mk_user( $login, $role ) {
 function set_acting( $uid ) {
 	$s                = TWDB_Settings::get();
 	$s['acting_user'] = (int) $uid;
-	update_option( 'twdb_settings', $s, false );
+	update_option( 'twdb_settings', $s, true );
 }
 
 function set_setting( $k, $v ) {
 	$s       = TWDB_Settings::get();
 	$s[ $k ] = $v;
-	update_option( 'twdb_settings', $s, false );
+	update_option( 'twdb_settings', $s, true );
 }
 
 function new_key() {
@@ -795,6 +795,47 @@ t( '15c', 'Client ID metadata documents are fetched without redirects and never 
 	ok( is_wp_error( $c ), 'redirect not followed' );
 } );
 
+t( '15d', 'SSRF: malformed, relative, over-long and odd URLs are refused before any request', function () {
+	$seen = array();
+	mock_http( array(), $seen );
+	$bad = array( '', ' ', 'http://', 'http:///x', 'https://', '//93.184.216.34/a.png', '/etc/passwd', 'http://exa mple.com/', 'http://93.184.216.34:0/', 'http://93.184.216.34:65536/', 'gopher://93.184.216.34/', 'dict://93.184.216.34:11211/', 'javascript:alert(1)', 'data:image/png;base64,AAAA', 'http://' . str_repeat( 'a', 300 ) . '.invalid/', 'http://nonexistent.invalid/', 'http://localhost./', 'http://foo.localhost/', 'http://[::]/', 'http://224.0.0.1/', 'http://255.255.255.255/', 'http://198.18.0.1/', 'http://192.0.0.8/', 'http://[64:ff9b::7f00:1]/' );
+	foreach ( $bad as $u ) {
+		ok( is_wp_error( TWDB_Security::check_url( $u ) ), 'check_url refused ' . var_export( $u, true ) );
+		ok( is_wp_error( TWDB_Security::safe_get( $u ) ), 'safe_get refused ' . var_export( $u, true ) );
+	}
+	eq( array(), $seen, 'no request was made' );
+	ok( is_wp_error( TWDB_Security::check_url( 'http://93.184.216.34/a.png', true ) ), 'https-only callers refuse http' );
+} );
+
+t( '15e', 'Downloads: timeouts, HTTP errors and oversize responses leave no temporary file; a public image still works', function () {
+	global $PNG;
+	$dir   = get_temp_dir();
+	$count = function () use ( $dir ) { return count( (array) glob( $dir . '*' ) ); };
+	$before = $count();
+	add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
+		if ( ! empty( $args['filename'] ) ) {
+			file_put_contents( $args['filename'], 'partial' );
+		}
+		ok( isset( $args['timeout'] ) && $args['timeout'] > 0 && $args['timeout'] <= 60, 'a timeout is always set (' . $args['timeout'] . ')' );
+		return new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+	}, 10, 3 );
+	$r = TWDB_Security::download( 'https://93.184.216.34/slow.png', 1000000 );
+	ok( is_wp_error( $r ), 'timeout reported as an error' );
+	remove_all_filters( 'pre_http_request' );
+	mock_http( array( 'https://93.184.216.34/404.png' => array( 404, 'nope', array() ), 'https://93.184.216.34/big.png' => array( 200, str_repeat( 'x', 5000 ), array() ) ) );
+	ok( is_wp_error( TWDB_Security::download( 'https://93.184.216.34/404.png', 1000000 ) ), 'HTTP 404 refused' );
+	$r = TWDB_Security::download( 'https://93.184.216.34/big.png', 100 );
+	eq( 'twdb_too_large', is_wp_error( $r ) ? $r->get_error_code() : 'saved', 'size cap enforced' );
+	eq( $before, $count(), 'no temporary files left behind' );
+	remove_all_filters( 'pre_http_request' );
+	mock_http( array( 'https://93.184.216.34/ok.png' => array( 200, $PNG, array( 'content-type' => 'image/png' ) ) ) );
+	$r = TWDB_Security::download( 'https://93.184.216.34/ok.png', 1000000 );
+	ok( is_string( $r ) && is_file( $r ) && file_get_contents( $r ) === $PNG, 'legitimate public HTTPS download succeeds' );
+	if ( is_string( $r ) ) {
+		wp_delete_file( $r );
+	}
+} );
+
 t( '16a', 'Malicious uploads (PHP, HTML, SVG, JS, disguised image) are refused even for an administrator', function () {
 	$k = new_key();
 	$cases = array(
@@ -1063,16 +1104,28 @@ t( 'N4', 'Divi inactive: every tool answers cleanly (no internal error, no PHP w
 	return $count . ' tools called';
 } );
 
-t( 'N5', 'UTF-8 truncation without mbstring matches mb_strcut and never splits a character', function () {
+t( 'N5', 'UTF-8 truncation never splits a character, stays in budget and pages without gaps or overlap', function () {
 	$samples = array( 'héllo wörld — ünïcödé 日本語テキスト 🚀 emoji', str_repeat( 'é', 50 ), "a\u{1F680}b\u{1F680}c", '' );
 	foreach ( $samples as $s ) {
-		for ( $start = 0; $start <= strlen( $s ); $start += 3 ) {
+		for ( $start = 0; $start <= strlen( $s ); $start++ ) {
 			for ( $len = 0; $len <= strlen( $s ) + 2; $len += 2 ) {
-				$fallback = TWDB_Text::cut( $s, $start, $len, true );
-				eq( mb_strcut( $s, $start, $len, 'UTF-8' ), $fallback, "start $start len $len" );
-				ok( '' === $fallback || mb_check_encoding( $fallback, 'UTF-8' ), 'valid UTF-8' );
+				$out = TWDB_Text::cut( $s, $start, $len );
+				ok( strlen( $out ) <= $len, 'within budget' );
+				ok( '' === $out || mb_check_encoding( $out, 'UTF-8' ), 'valid UTF-8' );
+				if ( 0 === $start ) {
+					eq( mb_strcut( $s, 0, $len, 'UTF-8' ), $out, "prefix len $len matches mb_strcut" );
+				}
 			}
 		}
+		$pos    = 0;
+		$joined = '';
+		while ( $pos < strlen( $s ) ) {
+			list( , $to ) = TWDB_Text::range( $s, $pos, 5 );
+			$joined      .= TWDB_Text::cut( $s, $pos, 5 );
+			ok( $to > $pos, 'progress' );
+			$pos = $to;
+		}
+		eq( $s, $joined, 'pages tile the text' );
 	}
 } );
 
@@ -1236,6 +1289,58 @@ t( 'P4', 'CSS, presets, library items and Theme Builder layouts follow the same 
 	}
 } );
 
+t( 'P5', 'Existing code cannot be copied to another module, another attribute, or duplicated; moving modules keeps it', function () {
+	$code = '<div id="w"></div><script>initWidget();</script>';
+	$cm   = block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $code ) ) ) ) );
+	$hd   = block_json( 'divi/heading', array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'Hi' ) ) ) ) );
+	$old  = divi_page( $hd . "\n" . $cm );
+	$code_of = function ( $markup ) {
+		$n = 0;
+		foreach ( modules_of( $markup ) as $m ) {
+			$n += substr_count( wp_json_encode( $m['attrs'], JSON_UNESCAPED_SLASHES ), '<script' );
+		}
+		return $n;
+	};
+	TWDB_Code_Policy::reset();
+	$moved = TWDB_Code_Policy::clean_markup( divi_page( $cm . "\n" . $hd ), $old );
+	eq( 1, $code_of( $moved ), 'moving the code module keeps the code' );
+	eq( array(), TWDB_Code_Policy::notes(), 'nothing reported for a move' );
+	TWDB_Code_Policy::reset();
+	$dup = TWDB_Code_Policy::clean_markup( divi_page( $hd . "\n" . $cm . "\n" . $cm ), $old );
+	eq( 1, $code_of( $dup ), 'a duplicate copy is cleaned (only the stored count is kept)' );
+	TWDB_Code_Policy::reset();
+	$to_text = block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $code ) ) ) ) );
+	$copied  = TWDB_Code_Policy::clean_markup( divi_page( $hd . "\n" . $to_text ), $old );
+	eq( 0, $code_of( $copied ), 'code moved into a different module type is cleaned' );
+	TWDB_Code_Policy::reset();
+	$other_attr = block_json( 'divi/code', array( 'module' => array( 'meta' => array( 'desktop' => array( 'value' => $code ) ) ) ) );
+	$copied2    = TWDB_Code_Policy::clean_markup( divi_page( $hd . "\n" . $other_attr ), $old );
+	eq( 0, $code_of( $copied2 ), 'code moved into a different attribute is cleaned' );
+} );
+
+t( 'P6', 'Titles and excerpts cannot carry code; harmless text is unchanged', function () {
+	$k = new_key();
+	list( , $env ) = tool( 'create_page', array( 'title' => 'Hello <script>alert(1)</script><img src=x onerror=alert(2)> & "friends"', 'excerpt' => '<a href="javascript:x()">e</a>', 'content' => divi_page( block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p>x</p>' ) ) ) ) ) ) ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'saved: ' . wp_json_encode( $env ) );
+	$p = get_post( $env['id'] );
+	ok( false === stripos( $p->post_title, '<script' ) && false === stripos( $p->post_title, 'onerror' ), 'title cleaned: ' . $p->post_title );
+	ok( false === stripos( $p->post_excerpt, 'javascript:' ), 'excerpt cleaned: ' . $p->post_excerpt );
+	list( , $env ) = tool( 'update_page', array( 'id' => $p->ID, 'title' => 'Plain & simple: JavaScript tips' ), bearer( $k['key'] ) );
+	eq( 'Plain & simple: JavaScript tips', get_post( $p->ID )->post_title, 'harmless title kept unchanged' );
+} );
+
+t( 'P7', 'Final scan: markup that would add executable code after cleaning is refused, existing code is not counted', function () {
+	eq( 2, TWDB_Code_Policy::executable_count( '<p onclick="x">a</p><!-- wp:divi/code {"v":"<script>x</script>"} /-->' ), 'counts HTML and JSON-escaped constructs' );
+	eq( 0, TWDB_Code_Policy::executable_count( '<p>JavaScript: online = yes, <strong>scripted</strong></p>' ), 'prose is not counted' );
+	$old = divi_page( block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<script>a()</script>' ) ) ) ) ) );
+	TWDB_Code_Policy::reset();
+	eq( $old, TWDB_Code_Policy::clean_markup( $old, $old ), 'unchanged content with code is saved as is' );
+	$raw = '<!-- wp:paragraph --><p>hi</p><!-- /wp:paragraph -->' . "\n" . '<script>evil()</script>';
+	TWDB_Code_Policy::reset();
+	$out = TWDB_Code_Policy::clean_markup( $raw, '' );
+	eq( 0, TWDB_Code_Policy::executable_count( $out ), 'freeform HTML between blocks is cleaned too' );
+} );
+
 t( 'K1', 'Keys inside the address: off by default, opt-in works, revoked keys never authenticate', function () {
 	$k = new_key();
 	list( $st, $d ) = rpc( 'ping', array(), array(), '/tw-divi/v1/mcp/' . $k['key'] );
@@ -1251,6 +1356,91 @@ t( 'K1', 'Keys inside the address: off by default, opt-in works, revoked keys ne
 	eq( 403, $st, 'revoked key refused in the address' );
 	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
 	eq( 401, $st, 'revoked key refused in the header' );
+} );
+
+/* ================================================================== 1.4.4: key migration and storage */
+
+function simulate_upgrade( $stored_version, $settings ) {
+	delete_option( 'twdb_settings' );
+	if ( null !== $settings ) {
+		add_option( 'twdb_settings', $settings, '', 'no' );
+	}
+	if ( '' === $stored_version ) {
+		delete_option( 'twdb_version' );
+	} else {
+		update_option( 'twdb_version', $stored_version );
+	}
+	TWDB_Plugin::maybe_upgrade();
+	wp_cache_delete( 'twdb_settings', 'options' );
+	return get_option( 'twdb_settings' );
+}
+
+t( 'U1', 'Upgrade keeps the stored keys-in-address choice (1.4.2 on or off, 1.4.3 off) and never changes it silently', function () {
+	foreach ( array( true, false ) as $v ) {
+		$s = simulate_upgrade( '1.4.2', array_merge( TWDB_Settings::defaults(), array( 'allow_path_key' => $v, 'allow_ai_code' => true ) ) );
+		eq( $v, $s['allow_path_key'], '1.4.2 site with stored ' . var_export( $v, true ) );
+		ok( ! isset( $s['allow_ai_code'] ), 'removed 1.4.2 opt-in' );
+	}
+	$s = simulate_upgrade( '1.4.3', array_merge( TWDB_Settings::defaults(), array( 'allow_path_key' => false ) ) );
+	eq( false, $s['allow_path_key'], '1.4.3 site with it off stays off' );
+	$s = simulate_upgrade( '1.4.3', array_merge( TWDB_Settings::defaults(), array( 'allow_path_key' => true ) ) );
+	eq( true, $s['allow_path_key'], '1.4.3 site with it on stays on' );
+} );
+
+t( 'U2', 'Sites without saved settings: keep keys-in-address only when they upgraded from <=1.4.2 with keys', function () {
+	new_key();
+	$s = simulate_upgrade( '1.4.2', null );
+	ok( is_array( $s ) && true === $s['allow_path_key'], '1.4.2 sub-site without settings but with keys keeps it on' );
+	$s = simulate_upgrade( '', null );
+	ok( is_array( $s ) && true === $s['allow_path_key'], 'pre-1.4.2 (no stored version) site with keys keeps it on' );
+	$s = simulate_upgrade( '1.4.3', null );
+	ok( false === $s || false === TWDB_Settings::value( 'allow_path_key' ), '1.4.3 site without settings is not switched on silently' );
+	delete_option( 'twdb_keys' );
+	update_option( 'twdb_api_key_hash', TWDB_Settings::hash_key( 'legacy-key-value' ) );
+	$s = simulate_upgrade( '1.4.1', null );
+	ok( is_array( $s ) && true === $s['allow_path_key'], 'site with only the legacy single key keeps it on' );
+	delete_option( 'twdb_api_key_hash' );
+	$s = simulate_upgrade( '', null );
+	ok( false === $s, 'no keys: nothing created by the upgrade' );
+	eq( false, TWDB_Settings::value( 'allow_path_key' ), 'no keys: default off' );
+	wp_set_current_user( 1 );
+	delete_option( 'twdb_settings' );
+	delete_option( 'twdb_version' );
+	TWDB_Plugin::activate();
+	TWDB_Plugin::maybe_upgrade();
+	wp_cache_delete( 'twdb_settings', 'options' );
+	eq( false, get_option( 'twdb_settings' )['allow_path_key'], 'fresh install: off' );
+} );
+
+t( 'U3', 'Keys made before an upgrade still work; storage is HMAC-SHA256 with the site salt, never the key', function () {
+	$k = new_key();
+	simulate_upgrade( '1.4.2', array_merge( TWDB_Settings::defaults(), array( 'acting_user' => 1, 'allow_path_key' => false ) ) );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 200, $st, 'pre-upgrade key authenticates in the Authorization header' );
+	$raw = wp_json_encode( array( get_option( 'twdb_keys' ), get_option( 'twdb_keys_used' ), get_option( 'twdb_settings' ), get_option( 'twdb_audit_log' ) ) );
+	ok( false === strpos( $raw, $k['key'] ), 'key itself not stored or logged' );
+	eq( hash_hmac( 'sha256', $k['key'], wp_salt( 'auth' ) . 'twdb' ), TWDB_Settings::hash_key( $k['key'] ), 'HMAC-SHA256 keyed with the auth salt' );
+	ok( false !== strpos( $raw, TWDB_Settings::hash_key( $k['key'] ) ), 'only the HMAC is stored' );
+	ok( false !== strpos( file_get_contents( TWDB_DIR . 'includes/class-twdb-keys.php' ), 'hash_equals' ), 'constant-time comparison' );
+} );
+
+t( 'U4', 'Rotation: a new key works at once, the revoked one fails everywhere, other keys are unaffected', function () {
+	$a = new_key();
+	$b = new_key();
+	set_setting( 'allow_path_key', true );
+	TWDB_Keys::revoke( $a['id'] );
+	list( $st ) = rpc( 'ping', array(), bearer( $a['key'] ) );
+	eq( 401, $st, 'revoked key refused in header' );
+	list( $st ) = rpc( 'ping', array(), array(), '/tw-divi/v1/mcp/' . $a['key'] );
+	eq( 403, $st, 'revoked key refused in address' );
+	list( $st ) = rpc( 'ping', array(), bearer( $b['key'] ) );
+	eq( 200, $st, 'other key still works' );
+	$c = new_key();
+	list( $st ) = rpc( 'ping', array(), bearer( $c['key'] ) );
+	eq( 200, $st, 'replacement key works' );
+	ok( $c['key'] !== $a['key'] && strlen( $c['key'] ) >= 32, 'new random key' );
+	list( $st, $d ) = rpc( 'ping', array(), bearer( 'twdb_' . str_repeat( 'x', 40 ) ) );
+	ok( false === strpos( wp_json_encode( $d ), str_repeat( 'x', 40 ) ), 'a wrong key is not echoed back' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

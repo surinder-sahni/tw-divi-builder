@@ -118,6 +118,13 @@ final class TWDB_Plugin {
 			return;
 		}
 		$settings = get_option( 'twdb_settings' );
+		if ( ! is_array( $settings ) && ( '' === $stored || version_compare( $stored, '1.4.3', '<' ) ) && self::has_legacy_keys() ) {
+			// A site upgraded from 1.4.2 or earlier that never saved its settings (for example a network
+			// sub-site) ran with keys inside the connector address allowed and has connector keys: keep that
+			// behaviour. Sites without keys, and new installations, get the new default (off).
+			$settings                   = TWDB_Settings::defaults();
+			$settings['allow_path_key'] = true;
+		}
 		if ( is_array( $settings ) ) {
 			// 1.4.3: AI clients can no longer add executable code on any site, so the 1.4.2 opt-in is removed.
 			unset( $settings['allow_ai_code'] );
@@ -133,6 +140,17 @@ final class TWDB_Plugin {
 		// Connections stored by 1.4.1 and earlier in a single option are converted once.
 		TWDB_OAuth_Repository::upgrade();
 		update_option( 'twdb_version', TWDB_VERSION, true );
+	}
+
+	/**
+	 * Does this site have connector keys created before the upgrade?
+	 *
+	 * @return bool
+	 */
+	private static function has_legacy_keys() {
+		$keys = get_option( 'twdb_keys', array() );
+		$hash = get_option( 'twdb_api_key_hash' );
+		return ( is_array( $keys ) && ! empty( $keys ) ) || ( is_string( $hash ) && '' !== $hash );
 	}
 
 	/**

@@ -620,7 +620,7 @@ class TWDB_Tools_Pages {
 
 		$postarr = array(
 			'post_type'    => $type,
-			'post_title'   => $args['title'],
+			'post_title'   => TWDB_Code_Policy::clean_text( $args['title'] ),
 			'post_content' => $content,
 			'post_status'  => $status,
 			'post_author'  => get_current_user_id(),
@@ -632,7 +632,7 @@ class TWDB_Tools_Pages {
 			$postarr['post_parent'] = (int) $args['parent'];
 		}
 		if ( isset( $args['excerpt'] ) ) {
-			$postarr['post_excerpt'] = $args['excerpt'];
+			$postarr['post_excerpt'] = TWDB_Code_Policy::clean_text( $args['excerpt'] );
 		}
 		if ( isset( $args['menu_order'] ) ) {
 			$postarr['menu_order'] = (int) $args['menu_order'];
@@ -737,7 +737,7 @@ class TWDB_Tools_Pages {
 			$postarr['post_content'] = $content;
 		}
 		if ( isset( $args['title'] ) && '' !== $args['title'] ) {
-			$postarr['post_title'] = $args['title'];
+			$postarr['post_title'] = TWDB_Code_Policy::clean_text( $args['title'], $post->post_title );
 			$changed[]             = 'title';
 		}
 		if ( isset( $args['status'] ) ) {
@@ -755,7 +755,7 @@ class TWDB_Tools_Pages {
 			$changed[]              = 'parent';
 		}
 		if ( isset( $args['excerpt'] ) ) {
-			$postarr['post_excerpt'] = $args['excerpt'];
+			$postarr['post_excerpt'] = TWDB_Code_Policy::clean_text( $args['excerpt'], $post->post_excerpt );
 			$changed[]               = 'excerpt';
 		}
 		if ( isset( $args['menu_order'] ) ) {

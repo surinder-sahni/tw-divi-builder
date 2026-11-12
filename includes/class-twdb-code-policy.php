@@ -248,9 +248,10 @@ class TWDB_Code_Policy {
 		$v = (string) $v;
 		if ( false !== strpos( $v, '<' ) ) {
 			$clean = wp_kses( $v, self::allowed_html() );
-			// Report only real removals, not formatting kses normalises ("/>" spacing, "&" to "&amp;").
+			// Report only real removals, not formatting kses normalises ("/>" spacing, "&" to "&amp;", and on
+			// WordPress 7.1+ lower-case attribute names such as viewBox, which HTML parsers restore for SVG).
 			$shape = static function ( $h ) {
-				return (string) preg_replace( '/[\s\/]+/', '', wp_kses_normalize_entities( $h ) );
+				return strtolower( (string) preg_replace( '/[\s\/]+/', '', wp_kses_normalize_entities( $h ) ) );
 			};
 			if ( $shape( $v ) !== $shape( $clean ) ) {
 				self::note( 'HTML that is not allowed' );
@@ -270,22 +271,6 @@ class TWDB_Code_Policy {
 	/* -------------------- Structures -------------------- */
 
 	/**
-	 * Every string value inside a nested array (block attributes, preset attributes).
-	 *
-	 * @param mixed $value Value.
-	 * @param array $set   Set (by reference): string => true.
-	 */
-	private static function collect( $value, array &$set ) {
-		if ( is_string( $value ) ) {
-			$set[ $value ] = true;
-		} elseif ( is_array( $value ) ) {
-			foreach ( $value as $v ) {
-				self::collect( $v, $set );
-			}
-		}
-	}
-
-	/**
 	 * Sanitise a nested array, leaving strings found in $known untouched. Drops custom-attribute entries that
 	 * define event handlers (e.g. Divi's Attributes option: {"name":"onclick","value":"..."}).
 	 *
@@ -294,25 +279,76 @@ class TWDB_Code_Policy {
 	 * @return mixed
 	 */
 	public static function clean_value( $value, array $known = array(), $key = '' ) {
+		return self::walk( $value, $known, $key, null );
+	}
+
+	/**
+	 * Is this existing value allowed to stay? With $path === null, $known is a plain set (string => true). With a
+	 * path, $known maps "path|value" to how many times it is stored; every preserved copy uses one up, so
+	 * existing code cannot be copied to another module or attribute, or duplicated.
+	 *
+	 * @param array       $known Known values (by reference).
+	 * @param string|null $path  Attribute path, or null.
+	 * @param string      $v     Value.
+	 * @return bool
+	 */
+	private static function keep( array &$known, $path, $v ) {
+		if ( null === $path ) {
+			return isset( $known[ $v ] );
+		}
+		$id = $path . '|' . $v;
+		if ( empty( $known[ $id ] ) ) {
+			return false;
+		}
+		--$known[ $id ];
+		return true;
+	}
+
+	/**
+	 * Path segment for an array key: list positions are not part of the path, so reordering a list keeps it.
+	 *
+	 * @param int|string $k Key.
+	 * @return string
+	 */
+	private static function seg( $k ) {
+		return is_int( $k ) ? '#' : (string) $k;
+	}
+
+	/**
+	 * Sanitise a nested value (see clean_value()).
+	 *
+	 * @param mixed       $value Value.
+	 * @param array       $known Known values (by reference).
+	 * @param string      $key   Nearest string key.
+	 * @param string|null $path  Attribute path for counted preservation, or null for set semantics.
+	 * @return mixed
+	 */
+	private static function walk( $value, array &$known, $key, $path ) {
 		if ( is_string( $value ) ) {
-			return isset( $known[ $value ] ) ? $value : self::clean_string( $value, $key );
+			return self::keep( $known, $path, $value ) ? $value : self::clean_string( $value, $key );
 		}
 		if ( ! is_array( $value ) ) {
 			return $value;
 		}
 		$is_list = wp_is_numeric_array( $value );
 		foreach ( $value as $k => $v ) {
-			if ( is_array( $v ) && isset( $v['name'] ) && is_string( $v['name'] ) && preg_match( '/^\s*(on[a-z]+|srcdoc|formaction)\s*$/i', $v['name'] ) && ! ( isset( $known[ $v['name'] ] ) && isset( $v['value'] ) && is_string( $v['value'] ) && isset( $known[ $v['value'] ] ) ) ) {
-				self::note( 'an event-handler attribute (' . sanitize_key( $v['name'] ) . ')' );
-				unset( $value[ $k ] );
+			$sub = null === $path ? null : $path . '/' . self::seg( $k );
+			if ( is_array( $v ) && isset( $v['name'] ) && is_string( $v['name'] ) && preg_match( '/^\s*(on[a-z]+|srcdoc|formaction)\s*$/i', $v['name'] ) ) {
+				$kept = isset( $v['value'] ) && is_string( $v['value'] ) && self::keep( $known, null === $sub ? null : $sub . '/name', $v['name'] ) && self::keep( $known, null === $sub ? null : $sub . '/value', $v['value'] );
+				if ( ! $kept ) {
+					self::note( 'an event-handler attribute (' . sanitize_key( $v['name'] ) . ')' );
+					unset( $value[ $k ] );
+				}
 				continue;
 			}
-			if ( is_string( $k ) && preg_match( '/^on[a-z]+$/i', $k ) && is_string( $v ) && ! isset( $known[ $v ] ) ) {
-				self::note( 'an event-handler attribute (' . sanitize_key( $k ) . ')' );
-				unset( $value[ $k ] );
+			if ( is_string( $k ) && preg_match( '/^on[a-z]+$/i', $k ) && is_string( $v ) ) {
+				if ( ! self::keep( $known, $sub, $v ) ) {
+					self::note( 'an event-handler attribute (' . sanitize_key( $k ) . ')' );
+					unset( $value[ $k ] );
+				}
 				continue;
 			}
-			$value[ $k ] = self::clean_value( $v, $known, is_string( $k ) ? $k : $key );
+			$value[ $k ] = self::walk( $v, $known, is_string( $k ) ? $k : $key, $sub );
 		}
 		return $is_list ? array_values( $value ) : $value;
 	}
@@ -328,22 +364,28 @@ class TWDB_Code_Policy {
 		if ( '' === (string) $markup ) {
 			return $set;
 		}
-		self::collect_blocks( parse_blocks( (string) $markup ), $set );
+		$counts = array();
+		self::collect_blocks( parse_blocks( (string) $markup ), $counts );
+		foreach ( array_keys( $counts ) as $id ) {
+			$parts                = explode( '|', (string) $id, 3 );
+			$set[ end( $parts ) ] = true;
+		}
 		return $set;
 	}
-
 	/**
-	 * Collect strings from parsed blocks.
+	 * Stored values of parsed blocks, keyed "blockName|attribute path|value" with how often each occurs.
 	 *
-	 * @param array $blocks Blocks.
-	 * @param array $set    Set (by reference).
+	 * @param array  $blocks Blocks.
+	 * @param array  $set    Counts (by reference).
 	 */
 	private static function collect_blocks( array $blocks, array &$set ) {
 		foreach ( $blocks as $b ) {
-			self::collect( isset( $b['attrs'] ) ? $b['attrs'] : array(), $set );
+			$name = isset( $b['blockName'] ) ? (string) $b['blockName'] : '';
+			self::count_values( isset( $b['attrs'] ) ? $b['attrs'] : array(), $name, $set );
 			foreach ( (array) $b['innerContent'] as $chunk ) {
 				if ( is_string( $chunk ) ) {
-					$set[ $chunk ] = true;
+					$id         = $name . '|html|' . $chunk;
+					$set[ $id ] = isset( $set[ $id ] ) ? $set[ $id ] + 1 : 1;
 				}
 			}
 			if ( ! empty( $b['innerBlocks'] ) ) {
@@ -353,20 +395,39 @@ class TWDB_Code_Policy {
 	}
 
 	/**
+	 * Count string values by path.
+	 *
+	 * @param mixed  $value Value.
+	 * @param string $path  Path so far.
+	 * @param array  $set   Counts (by reference).
+	 */
+	private static function count_values( $value, $path, array &$set ) {
+		if ( is_string( $value ) ) {
+			$id         = $path . '|' . $value;
+			$set[ $id ] = isset( $set[ $id ] ) ? $set[ $id ] + 1 : 1;
+		} elseif ( is_array( $value ) ) {
+			foreach ( $value as $k => $v ) {
+				self::count_values( $v, $path . '/' . self::seg( $k ), $set );
+			}
+		}
+	}
+
+	/**
 	 * Sanitise parsed blocks in place.
 	 *
 	 * @param array $blocks Blocks.
-	 * @param array $known  Strings already stored.
+	 * @param array $known  Stored values with counts (by reference).
 	 * @return array
 	 */
-	private static function clean_blocks( array $blocks, array $known ) {
+	private static function clean_blocks( array $blocks, array &$known ) {
 		foreach ( $blocks as &$b ) {
+			$name = isset( $b['blockName'] ) ? (string) $b['blockName'] : '';
 			if ( ! empty( $b['attrs'] ) ) {
-				$b['attrs'] = self::clean_value( $b['attrs'], $known );
+				$b['attrs'] = self::walk( $b['attrs'], $known, '', $name );
 			}
 			$changed = false;
 			foreach ( (array) $b['innerContent'] as $i => $chunk ) {
-				if ( is_string( $chunk ) && '' !== trim( $chunk ) && ! isset( $known[ $chunk ] ) ) {
+				if ( is_string( $chunk ) && '' !== trim( $chunk ) && ! self::keep( $known, $name . '|html', $chunk ) ) {
 					$clean = self::clean_string( $chunk );
 					if ( $clean !== $chunk ) {
 						$b['innerContent'][ $i ] = $clean;
@@ -386,6 +447,20 @@ class TWDB_Code_Policy {
 	}
 
 	/**
+	 * Defense in depth: how many executable constructs the markup contains (tags that run or embed code, and
+	 * event-handler attributes), counted in the block comment JSON as well as the HTML.
+	 *
+	 * @param string $markup Markup.
+	 * @return int
+	 */
+	public static function executable_count( $markup ) {
+		$m  = str_ireplace( array( '\u003c', '\u003e', '\u0022', '\u0027', '\/' ), array( '<', '>', '"', "'", '/' ), (string) $markup );
+		$n  = preg_match_all( '/<\s*(?:script|iframe|object|embed|applet|frame|frameset|base|meta|link|foreignobject)\b/i', $m );
+		$n += preg_match_all( '/<[a-z][^<>]*?[\s\/"\']on[a-z]+\s*=/i', $m );
+		return (int) $n;
+	}
+
+	/**
 	 * Apply the policy to markup about to be saved over $old (the content currently stored for the same post,
 	 * '' for a new one). Returns the markup to save; unchanged input is returned byte for byte.
 	 *
@@ -398,13 +473,31 @@ class TWDB_Code_Policy {
 		if ( '' === trim( $markup ) || $markup === (string) $old ) {
 			return $markup;
 		}
-		$known  = self::known_strings( (string) $old );
+		$known = array();
+		if ( '' !== (string) $old ) {
+			self::collect_blocks( parse_blocks( (string) $old ), $known );
+		}
 		$before = count( self::$notes );
 		$blocks = self::clean_blocks( parse_blocks( $markup ), $known );
-		if ( count( self::$notes ) === $before ) {
-			return $markup; // Nothing removed: keep the client's formatting exactly.
+		$out    = count( self::$notes ) === $before ? $markup : serialize_blocks( $blocks ); // Nothing removed: keep the client's formatting exactly.
+		// Final check, independent of the per-value rules: the result may not contain more executable
+		// constructs than the stored content already had. Refuse the save rather than store new code.
+		if ( self::executable_count( $out ) > self::executable_count( (string) $old ) ) {
+			throw new TWDB_Tool_Error( 'invalid_arguments', 'The content still contained executable code (scripts, embeds or event handlers) after cleaning, so nothing was saved. Remove the code and try again.' );
 		}
-		return serialize_blocks( $blocks );
+		return $out;
+	}
+
+	/**
+	 * Clean a plain text field such as a title or excerpt (keeps allowed inline HTML, removes code).
+	 *
+	 * @param string $text New text.
+	 * @param string $old  Stored text: an unchanged value is kept.
+	 * @return string
+	 */
+	public static function clean_text( $text, $old = '' ) {
+		$text = (string) $text;
+		return $text === (string) $old ? $text : self::clean_string( $text );
 	}
 
 	/**

@@ -182,7 +182,7 @@ class TWDB_Tools_Library {
 				'post_content' => $args['content'],
 			);
 			if ( ! empty( $args['title'] ) ) {
-				$arr['post_title'] = $args['title'];
+				$arr['post_title'] = TWDB_Code_Policy::clean_text( $args['title'], $post->post_title );
 			}
 			$id = wp_update_post( wp_slash( $arr ), true );
 		} else {
@@ -195,7 +195,7 @@ class TWDB_Tools_Library {
 					array(
 						'post_type'    => 'et_pb_layout',
 						'post_status'  => 'publish',
-						'post_title'   => $args['title'],
+						'post_title'   => TWDB_Code_Policy::clean_text( $args['title'] ),
 						'post_content' => $args['content'],
 					)
 				),

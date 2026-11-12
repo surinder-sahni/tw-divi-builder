@@ -230,6 +230,9 @@ class TWDB_Security {
 			return array( $host );
 		}
 		$ips = array();
+		if ( strlen( $host ) > 253 ) {
+			return $ips; // Not a valid DNS name; the lookup functions would only warn.
+		}
 		if ( function_exists( 'dns_get_record' ) ) {
 			$recs = @dns_get_record( $host, DNS_A | DNS_AAAA ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A failed lookup is handled below.
 			foreach ( (array) $recs as $r ) {
@@ -283,6 +286,9 @@ class TWDB_Security {
 		$host = rtrim( $host, '.' );
 		if ( 'localhost' === $host || '.localhost' === substr( $host, -10 ) ) {
 			return new WP_Error( 'twdb_unsafe_url', 'Internal addresses are not allowed.' );
+		}
+		if ( '' === $host || strlen( $host ) > 253 ) {
+			return new WP_Error( 'twdb_unsafe_url', 'The host name is not valid.' );
 		}
 		$ips = self::resolve( $host );
 		if ( ! $ips ) {

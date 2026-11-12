@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,11 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a trademark 
 
 == Changelog ==
 
+= 1.4.4 =
+* Fix: long reference documents and pages are cut on whole UTF-8 characters; paging never skips or repeats text, and an offset inside a character starts at the next one. No mbstring needed.
+* Security: existing code is kept only where it already was; the AI cannot copy or duplicate it, and a final check refuses any save that would add executable code. Titles and excerpts are cleaned too.
+* Fix: sites upgrading from 1.4.2 or earlier without saved settings (for example network sub-sites) keep keys inside the connector address working.
+
 = 1.4.3 =
 * Security / WordPress.org: AI clients can no longer add executable code. Scripts, iframes, embeds, event handlers, executable URLs and script-like CSS are removed on the server in every tool that saves content or design data; unchanged existing content is kept. The 1.4.2 "Allow the AI to add scripts and embeds" setting is removed.
 * Security: keys inside the connector address are off by default on new installations (existing sites keep their setting), with a log-exposure warning.
@@ -108,6 +113,9 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a trademark 
 Earlier versions: CHANGELOG.md.
 
 == Upgrade Notice ==
+
+= 1.4.4 =
+UTF-8 safe paging, stricter protection against copied or duplicated code, and an upgrade fix for network sub-sites. Settings and keys are kept.
 
 = 1.4.3 =
 AI clients can no longer add scripts, iframes or other executable code; existing content is kept. New installations do not accept keys inside the connector address.

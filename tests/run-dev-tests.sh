@@ -21,6 +21,9 @@ skip() { summary+=("SKIPPED  $1 ($2)"); }
 
 run "PHP syntax (php -l)" bash -c 'for f in $(find . -name "*.php" -not -path "./vendor/*"); do php -l "$f" >/dev/null || { echo "syntax error: $f"; exit 1; }; done'
 
+run "UTF-8 text unit tests (standalone)" php tests/unit/text-test.php
+run "UTF-8 text unit tests without mbstring" bash -c 'php -d disable_functions=mb_strcut,mb_substr,mb_strlen,mb_check_encoding tests/unit/text-test.php 2>&1 | grep -v "has been disabled"; exit ${PIPESTATUS[0]}'
+
 if [ -n "${TWDB_WP_LOAD:-}" ]; then
   run "Security suite (PHP $(php -r 'echo PHP_VERSION;'))" php -d error_reporting=-1 tests/security/run-security-tests.php
   run "No-mbstring paths" bash -c 'php -d disable_functions=mb_strcut,mb_substr,mb_strlen,mb_check_encoding tests/dev/no-mbstring-test.php 2>&1 | grep -v "has been disabled"; exit ${PIPESTATUS[0]}'
@@ -44,6 +47,7 @@ fi
 if [ -n "${TWDB_PHP_MATRIX:-}" ] && command -v docker >/dev/null && [ -n "${TWDB_WP_LOAD:-}" ]; then
   WPROOT="$(dirname "$TWDB_WP_LOAD")"
   for v in $TWDB_PHP_MATRIX; do
+    run "Unit tests on PHP $v (Docker)" docker run --rm -v "$PLUGIN:$PLUGIN" -w "$PLUGIN" php:$v-cli php tests/unit/text-test.php
     run "Security suite on PHP $v (Docker)" docker run --rm --network host -v "$WPROOT/..:$WPROOT/.." -v "$PLUGIN:$PLUGIN" -w "$PLUGIN" -e TWDB_WP_LOAD -e TWDB_BASE_URL php:$v-cli php -d error_reporting=-1 tests/security/run-security-tests.php
   done
 else

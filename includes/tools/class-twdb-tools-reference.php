@@ -139,8 +139,8 @@ class TWDB_Tools_Reference {
 	public static function get_reference( $args ) {
 		$topic  = isset( $args['topic'] ) ? $args['topic'] : 'index';
 		$search = isset( $args['search'] ) ? trim( (string) $args['search'] ) : '';
-		$offset = isset( $args['offset'] ) ? (int) $args['offset'] : 0;
-		$max    = isset( $args['max_chars'] ) ? (int) $args['max_chars'] : 40000;
+		$offset = isset( $args['offset'] ) ? max( 0, (int) $args['offset'] ) : 0;
+		$max    = isset( $args['max_chars'] ) ? max( 1000, min( 120000, (int) $args['max_chars'] ) ) : 40000;
 		$topics = self::topics();
 
 		if ( 'index' === $topic && '' === $search ) {
@@ -177,9 +177,10 @@ class TWDB_Tools_Reference {
 		}
 
 		$total = strlen( $text );
-		// UTF-8 safe even without mbstring.
-		$chunk = TWDB_Text::cut( $text, $offset, $max );
-		$next  = $offset + strlen( $chunk );
+		// UTF-8 safe even without mbstring. The next page starts exactly where this one ended, so pages never
+		// overlap or skip text; an offset inside a character starts at the next whole character.
+		list( , $next ) = TWDB_Text::range( $text, $offset, $max );
+		$chunk          = TWDB_Text::cut( $text, $offset, $max );
 		return array(
 			'topic'       => $topic,
 			'search'      => $search,
