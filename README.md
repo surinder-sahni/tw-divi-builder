@@ -13,7 +13,7 @@ A WordPress plugin that turns a Divi 5 site into an **MCP server**. AI clients s
 2. Settings > TW Divi Builder > **Access settings**: pick the acting user, then optionally turn on read-only mode or turn tool groups off.
 3. **Connection** tab: pick your AI and how it signs in, then follow the steps shown.
    - *Sign in with WordPress*: paste the address, press Connect, sign in as an administrator, press Allow.
-   - *Connector key*: create a key; the address with the key inside is shown once.
+   - *Connector key*: create a key and send it in the `Authorization: Bearer` header. A key inside the address is accepted only after you turn on "Keys inside the connector address" (off on new installations: such addresses can end up in server and proxy logs).
 
 ### Cursor / remote-HTTP clients
 
@@ -56,7 +56,7 @@ curl -s https://your-site.com/wp-json/tw-divi/v1/mcp \
 | Method | Header |
 |---|---|
 | Sign in with WordPress (OAuth 2.1 + PKCE) | The app does it: `Authorization: Bearer twoa_...` (1 hour, refreshed automatically) |
-| Connector key in the address | `POST /wp-json/tw-divi/v1/mcp/twk_...` (for apps with no header field, e.g. claude.ai) |
+| Connector key in the address | `POST /wp-json/tw-divi/v1/mcp/twk_...` (opt-in, off on new installations; only for apps that support neither OAuth nor headers) |
 | Connector key in a header | `Authorization: Bearer twk_...` or `X-TW-Divi-Key: twk_...` (keys from before 1.1.0 start with `twdb_` and still work) |
 | WordPress Application Password | `Authorization: Basic base64(user:app-password)` (HTTPS; can be turned off) |
 
@@ -95,12 +95,13 @@ Tools that error return MCP results with `isError: true` and a JSON body `{"erro
 
 ## Safety
 
-- Keys are stored as HMAC-SHA256 hashes keyed with the site salts, and only the last four characters are kept for display. If the salts in wp-config.php change, create new keys. OAuth tokens are stored as SHA-256 hashes; access tokens last 1 hour, refresh tokens 30 days and rotate on use. A key inside the address can end up in logs: treat that address like a password, or switch it off.
+- Keys are stored as HMAC-SHA256 hashes keyed with the site salts, and only the last four characters are kept for display. If the salts in wp-config.php change, create new keys. OAuth tokens are stored as SHA-256 hashes; access tokens last 1 hour, refresh tokens 30 days and rotate on use. A key inside the address can end up in logs, so that option is off on new installations; prefer OAuth or the Authorization header.
 - A restore point (a private `twdb_backup` post) is saved before every overwrite of a page, library or Theme Builder layout, global colors, variables, presets or CSS. The last 25 are kept per item.
 - History keeps the last 300 write calls and connection events, plus failed write attempts, with who acted (key name, or app and approving administrator) and which item was touched.
 - Read-only mode hides and blocks every write tool. Whole tool groups can also be turned off.
 - Markup is validated (placeholder wrapper, balanced blocks, JSON attributes, no `attrs` wrapper) before anything is saved.
-- Media downloads and client-metadata fetches block private, loopback, link-local (cloud metadata), CGNAT and reserved addresses on every redirect hop, pin the connection to the checked address, cap the size, and accept only media and document file types.
+- Media downloads and client-metadata fetches block private, loopback, link-local (cloud metadata), CGNAT and reserved addresses on every redirect hop, pin the connection to the checked address on both HTTP transports (refusing HTTPS without cURL and proxied fetches), cap the size, and accept only media and document file types.
+- AI clients cannot add executable code: scripts, iframes, embeds, event handlers, javascript:/data: URLs and script-like CSS are removed on the server before saving; unchanged existing content is kept.
 - Draft previews use signed links that expire after 1 hour and are sent with `noindex`.
 
 ## Credits

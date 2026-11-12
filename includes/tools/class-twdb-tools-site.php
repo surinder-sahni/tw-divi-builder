@@ -172,8 +172,8 @@ class TWDB_Tools_Site {
 				'read_only'      => (bool) $settings['read_only'],
 				'enabled_groups' => array_values( (array) $settings['groups'] ),
 			),
-			'plugin_code_policy' => empty( $settings['allow_ai_code'] ) ? 'Scripts, iframes and event handlers written by the AI are removed by WordPress (setting "Allow the AI to add scripts and embeds" is off). Build with native Divi modules.' : 'The AI may add scripts and embeds as far as the acting user\'s own permissions allow.',
-			'notes'              => current_user_can( 'unfiltered_html' ) ? array() : array( empty( $settings['allow_ai_code'] ) ? 'Scripts, iframes and inline event handlers you write will be removed when saved (site setting). Use native Divi modules; ask the site owner if an embed is essential.' : 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
+			'plugin_code_policy' => 'AI clients cannot add executable code: scripts, iframes, objects/embeds, event handlers, javascript:/data: URLs and script-like CSS are removed from everything you save. Existing content you do not change is kept. Build with native Divi modules (divi/video, divi/map, divi/svg ...).',
+			'notes'              => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress also filters saved markup with its standard rules.' ),
 		);
 	}
 

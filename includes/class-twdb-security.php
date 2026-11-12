@@ -309,31 +309,101 @@ class TWDB_Security {
 	}
 
 	/**
-	 * http_api_curl: connect to the address that was validated, not a fresh DNS answer (DNS rebinding).
+	 * Did the transport pin the connection of the current fetch, and did a real transport run at all?
+	 *
+	 * @var array{pinned:bool,ran:bool}
+	 */
+	private static $pin_state = array(
+		'pinned' => false,
+		'ran'    => false,
+	);
+
+	/**
+	 * Pin key ("host:port") of a URL.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	private static function pin_key( $url ) {
+		$host = strtolower( rtrim( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ), '.' ) );
+		$port = (int) wp_parse_url( $url, PHP_URL_PORT );
+		if ( ! $port ) {
+			$port = 'https' === strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) ? 443 : 80;
+		}
+		return $host . ':' . $port;
+	}
+
+	/**
+	 * http_api_curl (cURL transport): connect to the address that was validated, not to a fresh DNS answer
+	 * (DNS rebinding), and never through a proxy taken from the environment (it would resolve the name
+	 * itself).
 	 *
 	 * @param resource|object $handle cURL handle.
 	 * @param array           $args   Request args.
 	 * @param string          $url    URL.
 	 */
 	public static function pin_curl( $handle, $args, $url ) {
-		$host = strtolower( rtrim( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ), '.' ) );
-		$port = (int) wp_parse_url( $url, PHP_URL_PORT );
-		if ( ! $port ) {
-			$port = 'https' === strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) ? 443 : 80;
-		}
-		$k = $host . ':' . $port;
+		$k = self::pin_key( $url );
 		if ( isset( self::$pins[ $k ] ) && defined( 'CURLOPT_RESOLVE' ) ) {
 			$ip = self::$pins[ $k ];
 			if ( false !== strpos( $ip, ':' ) ) {
 				$ip = '[' . $ip . ']';
 			}
-			curl_setopt( $handle, CURLOPT_RESOLVE, array( $k . ':' . $ip ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- Pinning the validated address on WordPress's own handle.
+			// phpcs:disable WordPress.WP.AlternativeFunctions.curl_curl_setopt -- Pinning the validated address on WordPress's own handle.
+			curl_setopt( $handle, CURLOPT_RESOLVE, array( $k . ':' . $ip ) );
+			curl_setopt( $handle, CURLOPT_PROXY, '' );
+			// phpcs:enable
+			self::$pin_state['pinned'] = true;
 		}
 	}
 
 	/**
+	 * requests-fsockopen.remote_socket (streams transport, plain HTTP only): open the socket to the validated
+	 * address. The Host header is built from the URL, so the request itself is unchanged.
+	 *
+	 * @param string $remote_socket Socket address, e.g. "tcp://example.com:80" (by reference).
+	 */
+	public static function pin_socket( &$remote_socket ) {
+		if ( ! preg_match( '#^tcp://(\[[^\]]+\]|[^:/]+):(\d+)$#i', (string) $remote_socket, $m ) ) {
+			return; // TLS sockets are never pinned here: safe_get() refuses HTTPS on this transport.
+		}
+		$k = strtolower( rtrim( trim( $m[1], '[]' ), '.' ) ) . ':' . (int) $m[2];
+		if ( isset( self::$pins[ $k ] ) ) {
+			$ip                        = self::$pins[ $k ];
+			$remote_socket             = 'tcp://' . ( false !== strpos( $ip, ':' ) ? '[' . $ip . ']' : $ip ) . ':' . (int) $m[2];
+			self::$pin_state['pinned'] = true;
+		}
+	}
+
+	/**
+	 * http_api_debug: a real transport request happened (a pre_http_request short-circuit does not fire it).
+	 */
+	public static function transport_ran() {
+		self::$pin_state['ran'] = true;
+	}
+
+	/**
+	 * Will WordPress use the cURL transport for this request?
+	 *
+	 * @param bool $https HTTPS request.
+	 * @return bool
+	 */
+	public static function curl_transport( $https ) {
+		$caps = $https ? array( 'ssl' => true ) : array();
+		if ( class_exists( '\WpOrg\Requests\Transport\Curl' ) ) {
+			return (bool) \WpOrg\Requests\Transport\Curl::test( $caps );
+		}
+		if ( class_exists( 'Requests_Transport_cURL' ) ) {
+			return (bool) Requests_Transport_cURL::test( $caps );
+		}
+		return function_exists( 'curl_init' ) && function_exists( 'curl_exec' );
+	}
+
+	/**
 	 * GET a URL that a client chose, safely: validated before each hop, redirects followed manually (each new
-	 * destination validated again), the connection pinned to the validated address, and the body capped.
+	 * destination validated again), the connection pinned to the validated address on both WordPress
+	 * transports, and the body capped. When pinning cannot be guaranteed (HTTPS without cURL, an HTTP proxy,
+	 * or a transport that ignored the pin) the fetch fails instead of running unprotected.
 	 *
 	 * @param string $url           URL.
 	 * @param array  $args          wp_safe_remote_get() args (redirection is forced to 0).
@@ -349,14 +419,49 @@ class TWDB_Security {
 			if ( is_wp_error( $chk ) ) {
 				return $chk;
 			}
-			$key                = $chk['host'] . ':' . $chk['port'];
+			$is_https = 0 === stripos( $url, 'https:' );
+			$proxy    = new WP_HTTP_Proxy();
+			if ( $proxy->is_enabled() && $proxy->send_through_proxy( $url ) ) {
+				/**
+				 * Allow client-chosen fetches through the HTTP proxy configured in wp-config.php. The proxy
+				 * resolves host names itself, so the plugin cannot pin the address: only allow this when the
+				 * proxy refuses private and internal destinations on its own.
+				 *
+				 * @param bool   $allow Allow.
+				 * @param string $url   URL.
+				 */
+				if ( ! apply_filters( 'twdb_allow_proxied_fetch', false, $url ) ) {
+					return new WP_Error( 'twdb_unpinnable', 'This site sends HTTP requests through a proxy, so the destination address cannot be pinned; the fetch was refused for safety.' );
+				}
+			} elseif ( $is_https && ! self::curl_transport( true ) ) {
+				return new WP_Error( 'twdb_unpinnable', 'This server has no cURL with TLS support, so an HTTPS download cannot be pinned to the checked address; the fetch was refused for safety.' );
+			}
+
+			$key                = self::pin_key( $url );
 			self::$pins[ $key ] = $chk['ip'];
+			self::$pin_state    = array(
+				'pinned' => false,
+				'ran'    => false,
+			);
 			add_action( 'http_api_curl', array( __CLASS__, 'pin_curl' ), 10, 3 );
+			add_action( 'requests-fsockopen.remote_socket', array( __CLASS__, 'pin_socket' ), 10, 1 );
+			add_action( 'http_api_debug', array( __CLASS__, 'transport_ran' ), 10, 0 );
 			$res = wp_safe_remote_get( $url, $args );
 			remove_action( 'http_api_curl', array( __CLASS__, 'pin_curl' ), 10 );
+			remove_action( 'requests-fsockopen.remote_socket', array( __CLASS__, 'pin_socket' ), 10 );
+			remove_action( 'http_api_debug', array( __CLASS__, 'transport_ran' ), 10 );
 			unset( self::$pins[ $key ] );
+
 			if ( is_wp_error( $res ) ) {
-				return $res;
+				return $res; // Nothing was fetched: report the transport's own error.
+			}
+			$unpinned = self::$pin_state['ran'] && ! self::$pin_state['pinned'] && ! ( $proxy->is_enabled() && $proxy->send_through_proxy( $url ) );
+			if ( $unpinned ) {
+				// A transport ran without applying the pin (e.g. a custom transport): discard what it fetched.
+				if ( ! empty( $args['filename'] ) && file_exists( $args['filename'] ) ) {
+					wp_delete_file( $args['filename'] );
+				}
+				return new WP_Error( 'twdb_unpinned', 'The HTTP transport did not connect to the checked address, so its response was discarded for safety.' );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $res );
 			if ( $code >= 300 && $code < 400 && in_array( $code, array( 301, 302, 303, 307, 308 ), true ) ) {

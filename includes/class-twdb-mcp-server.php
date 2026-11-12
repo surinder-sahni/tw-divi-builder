@@ -306,7 +306,8 @@ class TWDB_MCP_Server {
 			. 'module attributes at the top level of the JSON (never inside "attrs"), raw HTML in values, '
 			. 'on every button write letterSpacing in BOTH the resting and the hover state with the same value (default "0px") so button text never changes spacing on hover, '
 			. '5) verify with render_page. For small changes to an existing page use get_page_tree then edit_page_modules (edit/replace/add/delete/move modules by path) instead of rewriting the whole page. Every overwrite saves a restore point (list_backups / restore_backup). '
-			. 'Use template "default" when the site has a Theme Builder header/footer; "blank" hides it. Ask the user before trashing content or changing site-wide settings.';
+			. 'Use template "default" when the site has a Theme Builder header/footer; "blank" hides it. Ask the user before trashing content or changing site-wide settings. '
+			. 'This site does not accept executable code from AI clients: scripts, iframes, objects/embeds, inline event handlers, javascript:/data: URLs and script-like CSS are removed before saving (tool results list what was removed). Build with native Divi modules instead (divi/video for videos, divi/map for maps, divi/svg for graphics); existing content you do not change is kept as it is.';
 	}
 
 	/* -------------------- REST mirror -------------------- */

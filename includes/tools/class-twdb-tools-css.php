@@ -88,7 +88,8 @@ class TWDB_Tools_CSS {
 		if ( strlen( $css ) > self::MAX_CSS ) {
 			throw new TWDB_Tool_Error( 'invalid_arguments', 'CSS is too large (max 300 KB).' );
 		}
-		$css   = trim( preg_replace( '#^\s*<style[^>]*>|</style>\s*$#i', '', trim( $css ) ) );
+		$css = trim( preg_replace( '#^\s*<style[^>]*>|</style>\s*$#i', '', trim( $css ) ) );
+		TWDB_Code_Policy::assert_css( $css );
 		$clean = trim( TWDB_Frontend::safe_css( $css ) );
 		if ( $clean !== $css ) {
 			throw new TWDB_Tool_Error( 'invalid_arguments', 'CSS must not contain HTML tags (<script>, <style> inside the CSS, etc.). Send plain CSS only. Nothing was saved.' );

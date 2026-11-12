@@ -410,10 +410,11 @@ class TWDB_Tools_Pages {
 	 *
 	 * @param string $content Content.
 	 * @param array  $args    Args (auto_wrap, allow_non_divi).
+	 * @param string $old     Content currently stored for this post ('' when creating).
 	 * @return array [content, validation]
 	 * @throws TWDB_Tool_Error On invalid markup.
 	 */
-	public static function prepare_content( $content, $args ) {
+	public static function prepare_content( $content, $args, $old = '' ) {
 		$non_divi = ! empty( $args['allow_non_divi'] );
 		if ( ! $non_divi && ! empty( $args['auto_wrap'] ) ) {
 			$content = TWDB_Markup::ensure_wrapper( $content );
@@ -422,6 +423,8 @@ class TWDB_Tools_Pages {
 		if ( ! $v['valid'] ) {
 			throw new TWDB_Tool_Error( 'invalid_markup', 'Markup failed validation; nothing was saved. Fix the errors and retry (get_divi_reference topic "rules").', $v );
 		}
+		// No executable code from the AI; unchanged existing values are kept as they are.
+		$content = TWDB_Code_Policy::clean_markup( $content, $old );
 		return array( $content, $v );
 	}
 
@@ -440,7 +443,7 @@ class TWDB_Tools_Pages {
 		if ( trim( $saved ) !== trim( $intended ) ) {
 			return current_user_can( 'unfiltered_html' )
 				? 'Saved content differs from what was sent (a plugin filtered it). Check get_page.'
-				: ( empty( TWDB_Settings::value( 'allow_ai_code' ) ) && user_can( get_current_user_id(), 'manage_options' ) ? 'WordPress filtered the saved content (scripts, iframes, event handlers removed) because "Allow the AI to add scripts and embeds" is off in Settings > TW Divi Builder > Access settings. Build with native Divi modules, or ask the site owner to turn it on.' : 'WordPress filtered the saved content because the acting user lacks unfiltered_html (scripts/iframes/some attributes removed). Use an Administrator as the acting user.' );
+				: 'WordPress filtered the saved content because the acting user lacks unfiltered_html (some tags and attributes removed). Divi structure was kept.';
 		}
 		return null;
 	}
@@ -730,7 +733,7 @@ class TWDB_Tools_Pages {
 		}
 
 		if ( null !== $content ) {
-			list( $content, $v )     = self::prepare_content( $content, $args );
+			list( $content, $v )     = self::prepare_content( $content, $args, (string) $post->post_content );
 			$postarr['post_content'] = $content;
 		}
 		if ( isset( $args['title'] ) && '' !== $args['title'] ) {

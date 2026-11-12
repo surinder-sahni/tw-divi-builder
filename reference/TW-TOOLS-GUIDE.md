@@ -58,3 +58,18 @@ workflow onto this plugin's tools.
   (`list_backups` / `restore_backup`, 25 kept per object).
 - Ask the user before trashing pages, deleting colors/presets, changing the homepage or publishing.
 - If the site owner enabled read-only mode, write tools are hidden.
+
+## No executable code
+
+This plugin removes executable code written by an AI client before anything is saved: `<script>`,
+`<iframe>`, `<object>`/`<embed>`, inline event handlers (`onclick` ...), `javascript:`/`vbscript:` and
+non-image `data:` URLs, Divi custom attributes named `on*`, and script-like CSS (`expression()`,
+`behavior:`, `-moz-binding`). The tool result lists what was removed in `warnings`.
+
+- Build with native modules: `divi/video` (YouTube/Vimeo URL), `divi/map`, `divi/svg`, `divi/image`,
+  `divi/contact-form`, `divi/social-media-follow` and so on.
+- `divi/code` may still hold static HTML, inline SVG and `<style>` blocks; scripts and embeds are removed.
+- Existing content that you send back unchanged (for example a Code module a person added) is kept exactly
+  as it is, so you can edit other parts of such pages safely.
+- Custom CSS tools refuse CSS with script-like constructs.
+

@@ -174,6 +174,7 @@ class TWDB_Tools_Library {
 			if ( ! $post || 'et_pb_layout' !== $post->post_type ) {
 				throw new TWDB_Tool_Error( 'not_found', 'No Divi Library item with that id.' );
 			}
+			$args['content'] = TWDB_Code_Policy::clean_markup( $args['content'], (string) $post->post_content );
 			TWDB_Tools::need( 'edit_post', $post->ID );
 			$backup = TWDB_Backups::backup_post( $post->ID, 'before save_library_layout' );
 			$arr    = array(
@@ -188,7 +189,8 @@ class TWDB_Tools_Library {
 			if ( empty( $args['title'] ) ) {
 				throw new TWDB_Tool_Error( 'invalid_arguments', 'title is required when creating a library item.' );
 			}
-			$id = wp_insert_post(
+			$args['content'] = TWDB_Code_Policy::clean_markup( $args['content'] );
+			$id              = wp_insert_post(
 				wp_slash(
 					array(
 						'post_type'    => 'et_pb_layout',

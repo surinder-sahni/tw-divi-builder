@@ -196,7 +196,13 @@ class TWDB_Tools {
 			if ( $tool['divi'] ) {
 				TWDB_Divi::require_divi();
 			}
-			$data   = call_user_func( $tool['callback'], $args );
+			TWDB_Code_Policy::reset();
+			$data  = call_user_func( $tool['callback'], $args );
+			$notes = TWDB_Code_Policy::notes();
+			if ( $notes && is_array( $data ) ) {
+				$data['warnings'] = array_merge( isset( $data['warnings'] ) ? (array) $data['warnings'] : array(), $notes );
+				$data['message']  = ( isset( $data['message'] ) ? $data['message'] . ' ' : '' ) . 'Executable code was removed before saving (see warnings).';
+			}
 			$result = array(
 				'ok'   => true,
 				'data' => $data,

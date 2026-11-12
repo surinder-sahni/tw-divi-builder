@@ -16,6 +16,7 @@ require_once TWDB_DIR . 'includes/class-twdb-audit-log.php';
 require_once TWDB_DIR . 'includes/class-twdb-diagnostics.php';
 require_once TWDB_DIR . 'includes/class-twdb-divi.php';
 require_once TWDB_DIR . 'includes/class-twdb-markup.php';
+require_once TWDB_DIR . 'includes/class-twdb-code-policy.php';
 require_once TWDB_DIR . 'includes/class-twdb-backups.php';
 require_once TWDB_DIR . 'includes/class-twdb-keys.php';
 require_once TWDB_DIR . 'includes/class-twdb-oauth.php';
@@ -118,10 +119,12 @@ final class TWDB_Plugin {
 		}
 		$settings = get_option( 'twdb_settings' );
 		if ( is_array( $settings ) ) {
-			// Sites that existed before 1.4.2 keep their behaviour: the AI may write scripts and embeds as the
-			// acting user's own permissions allow. New installs start with the safeguard on (setting off).
-			if ( ! array_key_exists( 'allow_ai_code', $settings ) ) {
-				$settings['allow_ai_code'] = true;
+			// 1.4.3: AI clients can no longer add executable code on any site, so the 1.4.2 opt-in is removed.
+			unset( $settings['allow_ai_code'] );
+			// Existing sites keep their stored choice for keys inside the connector address (it is in the saved
+			// settings); only new installations start with it off.
+			if ( ! array_key_exists( 'allow_path_key', $settings ) ) {
+				$settings['allow_path_key'] = true;
 			}
 			// Earlier versions stored the option with autoload off; re-create it autoloaded.
 			delete_option( 'twdb_settings' );

@@ -380,7 +380,7 @@ class TWDB_Tools_Modules {
 			}
 		}
 
-		$markup = self::to_markup( $blocks );
+		$markup = TWDB_Code_Policy::clean_markup( self::to_markup( $blocks ), (string) $post->post_content );
 		$v      = TWDB_Markup::validate( $markup, true );
 		if ( ! $v['valid'] ) {
 			throw new TWDB_Tool_Error( 'invalid_markup', 'The edited page failed validation; nothing was saved.', $v );

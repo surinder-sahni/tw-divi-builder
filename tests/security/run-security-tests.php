@@ -99,7 +99,6 @@ function reset_state() {
 	remove_all_filters( 'twdb_max_request_bytes' );
 	remove_all_filters( 'twdb_max_upload_bytes' );
 	// Per-request state in production; reset it between in-process tests.
-	remove_filter( 'user_has_cap', array( 'TWDB_Auth', 'drop_unfiltered_html' ), 10 );
 	remove_filter( 'content_save_pre', array( 'TWDB_Markup', 'canonical_before_kses' ), 8 );
 	kses_remove_filters();
 }
@@ -1007,29 +1006,6 @@ t( 'X3', 'Connections stored by version 1.4.1 and earlier keep working after the
 
 /* ================================================================== 1.4.2 regression tests */
 
-t( 'N1', 'AI code safeguard: scripts are filtered when "Allow scripts and embeds" is off, kept when on', function () {
-	$code = '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n"
-		. '<!-- wp:divi/code {"content":{"innerContent":{"desktop":{"value":"<div id=\"qa\">ok</div><script>alert(1)</script><iframe src=\"https://example.com\"></iframe><img src=x onerror=alert(2)>"}}},"builderVersion":"5.17.0"} /-->' . "\n"
-		. '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
-	set_setting( 'allow_ai_code', false );
-	$k = new_key();
-	list( , $env ) = tool( 'create_page', array( 'title' => 'policy off', 'content' => $code ), bearer( $k['key'] ) );
-	ok( empty( $env['isError'] ), 'saved: ' . wp_json_encode( $env ) );
-	$c = get_post( $env['id'] )->post_content;
-	ok( false === stripos( $c, '<script' ) && false === stripos( $c, '<iframe' ) && false === stripos( $c, 'onerror' ), 'script, iframe and handler removed' );
-	ok( false !== strpos( $c, 'id=\"qa\"' ) || false !== strpos( $c, 'qa' ), 'harmless markup kept' );
-	$blocks = parse_blocks( $c );
-	$code_b = $blocks[0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0];
-	eq( 'divi/code', $code_b['blockName'], 'Divi block structure intact (module not escaped into text)' );
-	ok( false === stripos( wp_json_encode( $code_b['attrs'] ), 'script' ), 'script removed from the module setting' );
-	ok( false !== strpos( $code_b['attrs']['content']['innerContent']['desktop']['value'], 'id="qa"' ), 'harmless HTML kept in the setting' );
-	reset_state();
-	set_setting( 'allow_ai_code', true );
-	$k = new_key();
-	list( , $env ) = tool( 'create_page', array( 'title' => 'policy on', 'content' => $code ), bearer( $k['key'] ) );
-	ok( false !== stripos( get_post( $env['id'] )->post_content, '<script' ), 'script kept when allowed (administrator acting user)' );
-} );
-
 t( 'N2', 'MCP: unsupported MCP-Protocol-Version answers 400; supported versions work', function () {
 	$k = new_key();
 	list( $st, $d ) = rpc( 'ping', array(), bearer( $k['key'] ) + array( 'mcp_protocol_version' => '1999-01-01' ) );
@@ -1129,7 +1105,6 @@ t( 'N8', 'Acting user without unfiltered_html: Divi modules with HTML settings s
 	$u = mk_user( 'sec_diviwriter', 'divi_writer' );
 	ok( ! user_can( $u, 'unfiltered_html' ), 'precondition: no unfiltered_html' );
 	set_acting( $u );
-	set_setting( 'allow_ai_code', true );
 	$k = new_key();
 	$m = '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"<p>Hello <strong>world</strong> &amp; more<script>x()</script></p>"}}},"builderVersion":"5.17.0"} /-->' . "\n" . '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
 	list( , $env ) = tool( 'create_page', array( 'title' => 'n8', 'content' => $m ), bearer( $k['key'] ) );
@@ -1141,17 +1116,19 @@ t( 'N8', 'Acting user without unfiltered_html: Divi modules with HTML settings s
 	ok( false !== strpos( $v, '<strong>world</strong>' ) && false === stripos( $v, '<script' ), 'formatting kept, script removed: ' . $v );
 } );
 
-t( 'N7', 'Upgrade routine: existing sites keep scripts allowed and get an autoloaded option; fresh installs start safe', function () {
+t( 'N7', 'Upgrade routine: existing sites keep keys-in-address, lose the 1.4.2 opt-in; fresh installs start with keys-in-address off', function () {
 	global $wpdb;
 	$old = TWDB_Settings::defaults();
-	unset( $old['allow_ai_code'] );
+	$old['allow_ai_code'] = true; // As stored by 1.4.2.
+	unset( $old['allow_path_key'] ); // As stored by a site that never saved the setting explicitly.
 	delete_option( 'twdb_settings' );
 	add_option( 'twdb_settings', $old, '', 'no' );
 	delete_option( 'twdb_version' );
 	TWDB_Plugin::maybe_upgrade();
 	wp_cache_delete( 'twdb_settings', 'options' );
 	$s = get_option( 'twdb_settings' );
-	ok( true === $s['allow_ai_code'], 'existing install keeps previous behaviour' );
+	ok( ! array_key_exists( 'allow_ai_code', $s ), '1.4.2 opt-in removed' );
+	ok( true === $s['allow_path_key'], 'existing install keeps keys inside the address working' );
 	$al = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'twdb_settings' ) );
 	ok( in_array( $al, array( 'yes', 'on', 'auto-on' ), true ), 'autoloaded (' . $al . ')' );
 	eq( TWDB_VERSION, get_option( 'twdb_version' ), 'version stored' );
@@ -1162,8 +1139,118 @@ t( 'N7', 'Upgrade routine: existing sites keep scripts allowed and get an autolo
 	TWDB_Plugin::maybe_upgrade();
 	wp_cache_delete( 'twdb_settings', 'options' );
 	$s = get_option( 'twdb_settings' );
-	ok( false === $s['allow_ai_code'], 'fresh install starts with the safeguard on' );
+	ok( false === $s['allow_path_key'], 'fresh install: keys inside the address off' );
 	eq( 1, (int) $s['acting_user'], 'activating admin is the acting user' );
+} );
+
+/* ================================================================== 1.4.3: no executable code from AI clients */
+
+function divi_page( $inner ) {
+	return '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n" . $inner . "\n" . '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
+}
+function modules_of( $content ) {
+	$b = parse_blocks( $content );
+	return $b[0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'];
+}
+function block_json( $name, $attrs ) {
+	$attrs['builderVersion'] = '5.17.0';
+	return '<!-- wp:' . $name . ' ' . wp_json_encode( $attrs, JSON_UNESCAPED_SLASHES ) . ' /-->';
+}
+
+t( 'P1', 'AI cannot insert scripts, iframes, event handlers or executable URLs (administrator acting user)', function () {
+	$k = new_key();
+	ok( user_can( 1, 'unfiltered_html' ), 'precondition: acting administrator has unfiltered_html' );
+	$m = divi_page(
+		block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<div id="qa">ok</div><script>alert(1)</script><iframe src="https://example.com"></iframe><img src=x onerror=alert(2)>' ) ) ) ) ) . "\n"
+		. block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p>Hello <strong>world</strong><a href="javascript:alert(3)">x</a><object data="x.swf"></object></p>' ) ) ) ) ) . "\n"
+		. block_json( 'divi/button', array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'text' => 'Go', 'linkUrl' => 'javascript: alert(4)' ) ) ) ), 'module' => array( 'decoration' => array( 'attributes' => array( 'desktop' => array( 'value' => array( 'attributes' => array( array( 'name' => 'onclick', 'value' => 'alert(5)' ), array( 'name' => 'data-track', 'value' => 'cta' ) ) ) ) ) ) ) ) ) . "\n"
+		. block_json( 'divi/image', array( 'image' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'src' => 'data:text/html;base64,PHNjcmlwdD4=', 'alt' => 'x' ) ) ) ) ) )
+	);
+	list( , $env ) = tool( 'create_page', array( 'title' => 'p1', 'content' => $m ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'saved' );
+	ok( ! empty( $env['warnings'] ) && false !== strpos( wp_json_encode( $env['warnings'] ), 'Removed' ), 'the AI is told what was removed' );
+	$mods = modules_of( get_post( $env['id'] )->post_content );
+	eq( array( 'divi/code', 'divi/text', 'divi/button', 'divi/image' ), wp_list_pluck( $mods, 'blockName' ), 'all modules intact' );
+	$all = wp_json_encode( wp_list_pluck( $mods, 'attrs' ) );
+	foreach ( array( '<script', '<iframe', 'onerror', 'javascript:', 'onclick', 'data:text/html', '<object' ) as $bad ) {
+		ok( false === stripos( $all, $bad ), 'removed: ' . $bad );
+	}
+	ok( false !== strpos( $all, 'id=\\"qa\\"' ) || false !== strpos( $all, 'qa' ), 'harmless HTML kept' );
+	ok( false !== strpos( $all, '<strong>world<\/strong>' ), 'formatting kept' );
+	ok( false !== strpos( $all, 'data-track' ), 'harmless custom attribute kept' );
+} );
+
+t( 'P2', 'Existing human-made code survives AI edits; the AI cannot change it into new code', function () {
+	$code = '<div id="widget"></div><script src="https://cdn.example.com/w.js"></script><script>initWidget();</script>';
+	$m    = divi_page( block_json( 'divi/heading', array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'Old title' ) ) ) ) ) . "\n" . block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $code ) ) ) ) ) );
+	wp_set_current_user( 1 );
+	$id = wp_insert_post( wp_slash( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'p2', 'post_content' => $m ) ) );
+	$k  = new_key();
+	list( , $env ) = tool( 'edit_page_modules', array( 'id' => $id, 'ops' => array( array( 'op' => 'edit', 'path' => array( 0, 0, 0, 0 ), 'attrs' => array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'New title' ) ) ) ) ) ) ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'module edit saved' );
+	$mods = modules_of( get_post( $id )->post_content );
+	eq( 'New title', $mods[0]['attrs']['title']['innerContent']['desktop']['value'], 'heading changed' );
+	eq( $code, $mods[1]['attrs']['content']['innerContent']['desktop']['value'], 'existing code module untouched by edit_page_modules' );
+	list( , $env ) = tool( 'update_page', array( 'id' => $id, 'find' => 'New title', 'replace_with' => 'Third title' ), bearer( $k['key'] ) );
+	$mods = modules_of( get_post( $id )->post_content );
+	eq( $code, $mods[1]['attrs']['content']['innerContent']['desktop']['value'], 'existing code module untouched by update_page find/replace' );
+	list( , $env ) = tool( 'get_page', array( 'id' => $id ), bearer( $k['key'] ) );
+	list( , $env ) = tool( 'update_page', array( 'id' => $id, 'content' => $env['content'], 'title' => 'p2 again' ), bearer( $k['key'] ) );
+	$mods = modules_of( get_post( $id )->post_content );
+	eq( $code, $mods[1]['attrs']['content']['innerContent']['desktop']['value'], 'existing code survives a full read-modify-write replace' );
+	list( , $env ) = tool( 'edit_page_modules', array( 'id' => $id, 'ops' => array( array( 'op' => 'edit', 'path' => array( 0, 0, 0, 1 ), 'attrs' => array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $code . '<script>steal()</script>' ) ) ) ) ) ) ), bearer( $k['key'] ) );
+	$mods = modules_of( get_post( $id )->post_content );
+	$v    = $mods[1]['attrs']['content']['innerContent']['desktop']['value'];
+	ok( false === stripos( $v, '<script' ), 'a changed code value is sanitised (no scripts at all)' );
+} );
+
+t( 'P3', 'Design content is kept: SVG graphics, <style>, prose about JavaScript, CSS, variables', function () {
+	$k   = new_key();
+	$svg = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L2 22h20z" fill="#123456"/></svg>';
+	$m   = divi_page(
+		block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<style>.hero{color:#fff}</style>' . $svg ) ) ) ) ) . "\n"
+		. block_json( 'divi/heading', array( 'title' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'JavaScript: the basics' ) ) ) ) ) . "\n"
+		. block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p>Data: our results &amp; a regular expression (regex) about consumer behavior: trends</p>' ) ) ), 'module' => array( 'decoration' => array( 'background' => array( 'desktop' => array( 'value' => array( 'color' => '$variable({"type":"color","value":{"name":"gcid-1","settings":{}}})$' ) ) ) ) ) ) )
+	);
+	list( , $env ) = tool( 'create_page', array( 'title' => 'p3', 'content' => $m ), bearer( $k['key'] ) );
+	ok( false === strpos( wp_json_encode( $env['warnings'] ), 'Removed' ), 'nothing reported as removed: ' . wp_json_encode( $env['warnings'] ) );
+	eq( $m, get_post( $env['id'] )->post_content, 'content saved byte for byte' );
+} );
+
+t( 'P4', 'CSS, presets, library items and Theme Builder layouts follow the same policy', function () {
+	$k = new_key();
+	foreach ( array( 'body{width:expression(alert(1))}', '.a{background:url("javascript:alert(1)")}', '.b{-moz-binding:url(x.xml#x)}', '.c{behavior:url(x.htc)}' ) as $bad ) {
+		list( , $env ) = tool( 'set_custom_css', array( 'css' => $bad ), bearer( $k['key'] ) );
+		eq( 'invalid_arguments', err_code( $env ), 'refused CSS ' . $bad );
+	}
+	$pid = mk_page( 1, 'draft', 'css' );
+	list( , $env ) = tool( 'set_page_custom_css', array( 'page_id' => $pid, 'css' => '.x{width:expression(1)}' ), bearer( $k['key'] ) );
+	eq( 'invalid_arguments', err_code( $env ), 'page CSS refused' );
+	// Divi tools need Divi; exercise the policy functions those tools call.
+	$attrs = TWDB_Code_Policy::clean_value( array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'linkUrl' => 'javascript:alert(1)', 'text' => '<img src=x onerror=alert(1)>Go' ) ) ) ) ) );
+	ok( '' === $attrs['button']['innerContent']['desktop']['value']['linkUrl'] && false === stripos( $attrs['button']['innerContent']['desktop']['value']['text'], 'onerror' ), 'preset-style attributes cleaned' );
+	$layout = TWDB_Code_Policy::clean_markup( divi_page( block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<script>x()</script>' ) ) ) ) ) ) );
+	ok( false === stripos( wp_json_encode( parse_blocks( $layout ) ), '<script' ), 'library / Theme Builder markup cleaned' );
+	foreach ( array( 'library' => 2, 'theme-builder' => 1, 'design' => 3, 'pages' => 1, 'modules' => 1 ) as $f => $min ) {
+		ok( substr_count( file_get_contents( TWDB_DIR . 'includes/tools/class-twdb-tools-' . $f . '.php' ), 'TWDB_Code_Policy::clean_' ) >= $min, 'policy applied in the ' . $f . ' save path(s)' );
+	}
+} );
+
+t( 'K1', 'Keys inside the address: off by default, opt-in works, revoked keys never authenticate', function () {
+	$k = new_key();
+	list( $st, $d ) = rpc( 'ping', array(), array(), '/tw-divi/v1/mcp/' . $k['key'] );
+	eq( 403, $st, 'refused by default' );
+	ok( false !== strpos( $d['error']['message'], 'switched off' ), 'explains the setting' );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 200, $st, 'the same key works in the Authorization header' );
+	set_setting( 'allow_path_key', true );
+	list( $st ) = rpc( 'ping', array(), array(), '/tw-divi/v1/mcp/' . $k['key'] );
+	eq( 200, $st, 'works after explicit opt-in' );
+	TWDB_Keys::revoke( $k['id'] );
+	list( $st ) = rpc( 'ping', array(), array(), '/tw-divi/v1/mcp/' . $k['key'] );
+	eq( 403, $st, 'revoked key refused in the address' );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 401, $st, 'revoked key refused in the header' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

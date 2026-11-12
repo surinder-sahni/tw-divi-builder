@@ -543,7 +543,7 @@ class TWDB_Tools_Design {
 				if ( is_array( $in['value'] ) ) {
 					$value = self::gradient_value( $in['value'] );
 				} else {
-					$value = (string) $in['value'];
+					$value = TWDB_Code_Policy::clean_string( (string) $in['value'] );
 					if ( 0 !== strpos( $value, '$variable(' ) ) {
 						throw new TWDB_Tool_Error( 'invalid_arguments', 'Gradient value must be a $variable({"type":"gradient",...})$ string or a {stops,type,direction} object. Nothing was saved.' );
 					}
@@ -667,11 +667,30 @@ class TWDB_Tools_Design {
 	}
 
 	/**
+	 * Every string inside a nested value, as a set.
+	 *
+	 * @param mixed $v Value.
+	 * @return array
+	 */
+	private static function strings_of( $v ) {
+		$out = array();
+		array_walk_recursive(
+			$v,
+			static function ( $x ) use ( &$out ) {
+				if ( is_string( $x ) ) {
+					$out[ $x ] = true;
+				}
+			}
+		);
+		return $out;
+	}
+
+	/**
 	 * Tool: upsert_preset.
 	 *
 	 * @param array $args Args.
 	 * @return array
-	 * @throws TWDB_Tool_Error On bad input.
+	 * @throws TWDB_Tool_Error On failure.
 	 */
 	public static function upsert_preset( $args ) {
 		if ( empty( $args['attrs'] ) || ! is_array( $args['attrs'] ) ) {
@@ -723,10 +742,18 @@ class TWDB_Tools_Design {
 
 		$backup = TWDB_Backups::create( 'presets', TWDB_Divi::presets_option(), TWDB_Divi::get_presets(), 'Presets', 'before upsert_preset' );
 
+		// Presets are design data: no executable code. Values already stored in this preset are kept.
+		$known = array();
+		foreach ( array( 'attrs', 'styleAttrs', 'renderAttrs' ) as $part ) {
+			if ( isset( $preset[ $part ] ) ) {
+				$known += self::strings_of( $preset[ $part ] );
+			}
+		}
+		$attrs                 = TWDB_Code_Policy::clean_value( $args['attrs'], $known );
 		$preset['name']        = sanitize_text_field( $args['name'] );
-		$preset['attrs']       = $args['attrs'];
-		$preset['styleAttrs']  = ! empty( $args['style_attrs'] ) && is_array( $args['style_attrs'] ) ? $args['style_attrs'] : $args['attrs'];
-		$preset['renderAttrs'] = $args['attrs'];
+		$preset['attrs']       = $attrs;
+		$preset['styleAttrs']  = ! empty( $args['style_attrs'] ) && is_array( $args['style_attrs'] ) ? TWDB_Code_Policy::clean_value( $args['style_attrs'], $known ) : $attrs;
+		$preset['renderAttrs'] = $attrs;
 		$preset['updated']     = $now;
 		$preset['version']     = $version;
 

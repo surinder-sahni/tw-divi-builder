@@ -323,7 +323,8 @@ class TWDB_Tools_Theme_Builder {
 				update_post_meta( $tid, '_et_' . $slot . '_layout_id', (string) (int) $in['layout_id'] );
 			}
 			if ( isset( $in['content'] ) && '' !== trim( $in['content'] ) ) {
-				$current = (int) get_post_meta( $tid, '_et_' . $slot . '_layout_id', true );
+				$current       = (int) get_post_meta( $tid, '_et_' . $slot . '_layout_id', true );
+				$in['content'] = TWDB_Code_Policy::clean_markup( $in['content'], $current && get_post_type( $current ) === $ptype ? (string) get_post_field( 'post_content', $current, 'raw' ) : '' );
 				if ( $current && get_post_type( $current ) === $ptype ) {
 					$backups[ $slot ] = TWDB_Backups::backup_post( $current, 'before create_or_update_template (' . $slot . ')' );
 					$r                = wp_update_post(

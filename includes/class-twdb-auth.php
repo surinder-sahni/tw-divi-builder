@@ -154,38 +154,10 @@ class TWDB_Auth {
 		if ( ! current_user_can( self::MIN_CAPABILITY ) ) {
 			return new WP_Error( 'twdb_forbidden', 'The authenticated user cannot edit pages, so it cannot use the Divi builder tools.', array( 'status' => 403 ) );
 		}
-		self::apply_code_policy();
 		// Whenever WordPress will filter what this request saves, give the filter canonical block markup so it
 		// cleans attribute values instead of breaking Divi modules.
 		add_filter( 'content_save_pre', array( 'TWDB_Markup', 'canonical_before_kses' ), 8 );
 		return true;
-	}
-
-	/**
-	 * Unless "Allow the AI to add scripts and embeds" is on, the request runs without unfiltered_html, so
-	 * WordPress filters what the AI writes (scripts, iframes, event handlers, forms are removed from page
-	 * content, Divi Code modules and Theme Builder layouts) exactly as it does for an Editor on multisite or a
-	 * site with DISALLOW_UNFILTERED_HTML. The acting user's other capabilities are untouched.
-	 */
-	public static function apply_code_policy() {
-		if ( ! empty( TWDB_Settings::value( 'allow_ai_code' ) ) ) {
-			return;
-		}
-		add_filter( 'user_has_cap', array( __CLASS__, 'drop_unfiltered_html' ), 10, 1 );
-		if ( function_exists( 'kses_init' ) ) {
-			kses_init(); // Re-evaluate the content filters for the restricted capability set.
-		}
-	}
-
-	/**
-	 * user_has_cap: remove unfiltered_html for this API request.
-	 *
-	 * @param array $allcaps Capabilities.
-	 * @return array
-	 */
-	public static function drop_unfiltered_html( $allcaps ) {
-		$allcaps['unfiltered_html'] = false;
-		return $allcaps;
 	}
 
 	/**

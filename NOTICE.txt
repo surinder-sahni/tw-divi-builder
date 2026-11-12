@@ -1,23 +1,12 @@
-Tech Webers MCP Builder for Divi 5 (merged build)
-=================================
+Tech Webers MCP Builder for Divi 5
+==================================
 
-Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
-Based on "Tech Webers Divi 5 Builder" 1.1.0, licensed GPL-2.0-or-later. This build is distributed
-under the same license.
+Copyright (c) 2026 Deepak Juneja, Tech Webers - https://www.techwebers.com/
 
-Changes made in this build (v1.2.0):
- - Global colors and variables are read and written through Divi 5's GlobalData API
-   (get/set_global_colors, get/set_global_variables) with normalisation of stdClass results,
-   falling back to the previous option-based storage when that class is unavailable.
-   Customizer colors are read from Divi's own list.
- - Added tools get_page_tree and edit_page_modules (includes/tools/class-twdb-tools-modules.php).
- - Added a one-click self-test (includes/class-twdb-diagnostics.php).
- - Connection tab: added a DeepSeek Harness guide. Added a Self-test tab.
- - render_page (full mode) returns the page body instead of the whole document.
- - Added reference/DIVI5-MOCKUP-FIDELITY.md (topic "mockup"): build exactly from a supplied mockup / Figma / HTML.
- - Skill: button hover letter-spacing rule; mode check in SKILL.md; exceptions in DESIGN-PROCESS / PAGE-FROM-HTML / CONNECT.
- - Added reference/DIVI5-HOUSE-RULES.md (topic "house-rules") and front-end helpers (assets/twdb-helpers.css, assets/twdb-tabs.js): button hover letter-spacing guard, equal-height card rows, custom tabs.
- - Validator: warns on identical adjacent sections and on button hover letter-spacing.
- - Plugin renamed in the UI.
+This plugin is free software, licensed under the GNU General Public License version 2 or later
+(GPL-2.0-or-later). See https://www.gnu.org/licenses/gpl-2.0.html.
 
-Third-party code and documents bundled with this plugin: see THIRD-PARTY-NOTICES.txt.
+Bundled third-party material and its licence: see THIRD-PARTY-NOTICES.txt.
+Version history: see CHANGELOG.md.
+
+Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.

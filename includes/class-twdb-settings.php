@@ -28,10 +28,9 @@ class TWDB_Settings {
 			'groups'              => array_keys( TWDB_Tools::groups() ),
 			'allow_app_passwords' => true,
 			'allow_url_key'       => false,
-			'allow_path_key'      => true,
+			'allow_path_key'      => false, // Keys in URLs can end up in server and proxy logs; opt-in only (1.4.3).
 			'allow_oauth'         => true,
 			'helpers'             => true,
-			'allow_ai_code'       => false,
 		);
 	}
 
@@ -278,7 +277,6 @@ class TWDB_Settings {
 		$settings['allow_url_key']       = ! empty( $_POST['allow_url_key'] );
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
 		$settings['helpers']             = ! empty( $_POST['helpers'] );
-		$settings['allow_ai_code']       = ! empty( $_POST['allow_ai_code'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
@@ -403,6 +401,8 @@ class TWDB_Settings {
 		$k = '<code>' . esc_html( $key_url ) . '</code>';
 		$r = esc_html( $raw_key );
 
+		$needs = ' <b>' . __( 'Needs "Keys inside the connector address" turned on under Access settings: read the warning there, and prefer Sign in with WordPress or a header when the app supports it.', 'tw-divi-builder' ) . '</b>';
+
 		$allow = __( 'A window opens on this site: sign in with an administrator account and press <b>Allow</b>.', 'tw-divi-builder' );
 
 		$json_oauth = wp_json_encode(
@@ -456,7 +456,7 @@ class TWDB_Settings {
 				),
 				'key'   => array(
 					__( 'In Claude open <b>Customize &rarr; Connectors</b> and choose <b>Add custom connector</b>.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and leave the OAuth fields empty. The key is part of the address, so there is no sign-in.', 'tw-divi-builder' ), $k ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and leave the OAuth fields empty. The key is part of the address, so there is no sign-in.', 'tw-divi-builder' ), $k ) . $needs,
 					__( 'Press <b>Add</b>, switch the connector on in a chat, and ask Claude to build something.', 'tw-divi-builder' ),
 				),
 			),
@@ -482,7 +482,7 @@ class TWDB_Settings {
 				),
 				'key'   => array(
 					__( 'In ChatGPT turn on developer mode and add a custom MCP connector.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ) . $needs,
 				),
 			),
 			'codex'      => array(
@@ -493,7 +493,7 @@ class TWDB_Settings {
 					__( 'Then run <code>codex mcp login tw-divi</code>.', 'tw-divi-builder' ) . ' ' . $allow . ' ' . __( 'If your Codex version has no <code>login</code> command, use the connector key route instead.', 'tw-divi-builder' ),
 				),
 				'key'   => array(
-					'<code>codex mcp add tw-divi --url ' . esc_html( $key_url ) . '</code>',
+					'<code>codex mcp add tw-divi --url ' . esc_html( $key_url ) . '</code>' . $needs,
 					__( 'Restart Codex. Needs a Codex version that supports remote (HTTP) MCP servers.', 'tw-divi-builder' ),
 				),
 			),
@@ -505,7 +505,7 @@ class TWDB_Settings {
 					__( 'Start Gemini CLI and run <code>/mcp auth tw-divi</code>.', 'tw-divi-builder' ) . ' ' . $allow . ' ' . __( 'Antigravity cannot sign in yet: use the connector key for it.', 'tw-divi-builder' ),
 				),
 				'key'   => array(
-					__( 'Add this to <code>~/.gemini/settings.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $gemini_k ) . '</pre>',
+					__( 'Add this to <code>~/.gemini/settings.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $gemini_k ) . '</pre>' . $needs,
 					__( 'Restart Gemini CLI.', 'tw-divi-builder' ),
 				),
 			),
@@ -527,7 +527,7 @@ class TWDB_Settings {
 				),
 				'key'   => array(
 					__( 'Apps that can send headers:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $json_key ) . '</pre>',
-					__( 'Apps that only take an address: use', 'tw-divi-builder' ) . ' ' . $k . '.',
+					__( 'Apps that only take an address: use', 'tw-divi-builder' ) . ' ' . $k . '.' . $needs,
 					__( 'Claude Desktop through the local <code>mcp-remote</code> bridge (needs Node.js), in <code>claude_desktop_config.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $bridge ) . '</pre>',
 				),
 			),

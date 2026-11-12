@@ -100,7 +100,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 					<p class="description"><?php esc_html_e( 'Create a key under "Connector keys" below and the full address appears here once.', 'tw-divi-builder' ); ?></p>
 				<?php endif; ?>
 				<?php if ( empty( $settings['allow_path_key'] ) ) : ?>
-					<p class="description" style="color:#b32d2e;"><?php esc_html_e( 'Keys inside the address are switched off under Access settings. Header keys still work.', 'tw-divi-builder' ); ?></p>
+					<p class="description" style="color:#b32d2e;"><?php esc_html_e( 'Keys inside the address are switched off (Access settings), so an address like the one above is refused. Prefer "Sign in with WordPress", or send the key in the Authorization header. Turn the option on only for an app that can do neither.', 'tw-divi-builder' ); ?></p>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -241,7 +241,8 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Key inside the address', 'tw-divi-builder' ); ?></th>
-					<td><label><input type="checkbox" name="allow_path_key" value="1" <?php checked( ! empty( $settings['allow_path_key'] ) ); ?> /> <?php esc_html_e( 'Accept a connector key as part of the address (.../mcp/<key>), for apps with no header field such as claude.ai. The key can end up in browser history and server logs: treat the address like a password.', 'tw-divi-builder' ); ?></label></td>
+					<td><label><input type="checkbox" name="allow_path_key" value="1" <?php checked( ! empty( $settings['allow_path_key'] ) ); ?> /> <?php esc_html_e( 'Accept a connector key as part of the address (.../mcp/<key>), only for apps that support neither "Sign in with WordPress" nor headers.', 'tw-divi-builder' ); ?></label>
+					<p class="description" style="color:#b32d2e;"><?php esc_html_e( 'Warning: an address that contains a key can be written to web-server, CDN and proxy access logs, browser history and app configuration files, where anyone who reads them can use the key. Prefer "Sign in with WordPress" (OAuth) or the Authorization header. If you turn this on, use a separate key for that app and revoke it as soon as it is no longer needed. Off by default on new installations.', 'tw-divi-builder' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Read-only mode', 'tw-divi-builder' ); ?></th>
@@ -258,11 +259,6 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Helper CSS and JS', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="helpers" value="1" <?php checked( ! isset( $settings['helpers'] ) || ! empty( $settings['helpers'] ) ); ?> /> <?php esc_html_e( 'Load a few KB of front-end helpers the AI skill relies on: buttons never change letter-spacing on hover, equal-height card rows (class twdb-equal-cards) and custom tabs made of buttons and rows (classes twdb-tabs / twdb-tab-btn / twdb-tab-panel). Leave on unless you use your own CSS for these.', 'tw-divi-builder' ); ?></label></td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Scripts and embeds', 'tw-divi-builder' ); ?></th>
-					<td><label><input type="checkbox" name="allow_ai_code" value="1" <?php checked( ! empty( $settings['allow_ai_code'] ) ); ?> /> <?php esc_html_e( 'Allow the AI to add scripts and embeds (JavaScript, iframes, inline event handlers, forms) to pages, Divi Code modules and Theme Builder layouts.', 'tw-divi-builder' ); ?></label>
-					<p class="description"><?php esc_html_e( 'When off, WordPress filters what the AI writes the same way it filters an Editor\'s content, even if the AI acts as an administrator. Design, text, images and CSS are not affected. Turn on only if you trust every connected AI app and the content it reads, because code added this way runs for every visitor.', 'tw-divi-builder' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
