@@ -81,36 +81,36 @@ class TWDB_OAuth_Consent {
 		$p       = self::params( $is_post );
 
 		if ( ! TWDB_OAuth::enabled() ) {
-			self::stop( 'Sign in with WordPress is turned off', 'An administrator can turn it on under Settings > TW Divi Builder > Access settings.' );
+			self::stop( __( 'Sign in with WordPress is turned off', 'tw-divi-builder' ), __( 'An administrator can turn it on under Settings > TW Divi Builder > Access settings.', 'tw-divi-builder' ) );
 		}
 
 		// 1. Who is signed in.
 		$me = wp_get_current_user();
 		if ( ! current_user_can( 'manage_options' ) ) {
 			self::stop(
-				'An administrator must approve this',
-				sprintf( 'You are signed in as %s. Only a site administrator can connect an AI app to this site.', $me->display_name ),
+				__( 'An administrator must approve this', 'tw-divi-builder' ),
+				/* translators: %s: user display name */ sprintf( __( 'You are signed in as %s. Only a site administrator can connect an AI app to this site.', 'tw-divi-builder' ), $me->display_name ),
 				self::self_url( $p )
 			);
 		}
 		$acting = TWDB_Settings::acting_user_id();
 		if ( ! $acting ) {
-			self::stop( 'Choose who the AI acts as first', 'Pick a user under Settings > TW Divi Builder > Access settings > "AI acts as user", then connect again.' );
+			self::stop( __( 'Choose who the AI acts as first', 'tw-divi-builder' ), __( 'Pick a user under Settings > TW Divi Builder > Access settings > "AI acts as user", then connect again.', 'tw-divi-builder' ) );
 		}
 		if ( ! TWDB_Settings::may_delegate( $me->ID, $acting ) ) {
-			self::stop( 'You cannot approve this connection', 'The AI is set to act as a network Super Admin, which your account is not. Ask a Super Admin, or choose a different "AI acts as user".' );
+			self::stop( __( 'You cannot approve this connection', 'tw-divi-builder' ), __( 'The AI is set to act as a network Super Admin, which your account is not. Ask a Super Admin, or choose a different "AI acts as user".', 'tw-divi-builder' ) );
 		}
 
 		// 2. Which app, and is the return address one it registered?
 		$client = TWDB_OAuth_Clients::find( $p['client_id'] );
 		if ( is_wp_error( $client ) ) {
-			self::stop( 'This app could not be identified', $client->get_error_message() );
+			self::stop( __( 'This app could not be identified', 'tw-divi-builder' ), $client->get_error_message() );
 		}
 		if ( ! is_array( $client ) ) {
-			self::stop( 'This app is not registered here', 'Start the connection again from the app; it registers itself automatically.' );
+			self::stop( __( 'This app is not registered here', 'tw-divi-builder' ), __( 'Start the connection again from the app; it registers itself automatically.', 'tw-divi-builder' ) );
 		}
 		if ( '' === $p['redirect_uri'] || ! in_array( $p['redirect_uri'], (array) $client['redirect_uris'], true ) ) {
-			self::stop( 'The return address does not match', 'The app asked to send the result to an address it did not register, so nothing was sent.' );
+			self::stop( __( 'The return address does not match', 'tw-divi-builder' ), __( 'The app asked to send the result to an address it did not register, so nothing was sent.', 'tw-divi-builder' ) );
 		}
 
 		// 3. The request itself. From here on, errors go back to the verified return address.
@@ -165,7 +165,7 @@ class TWDB_OAuth_Consent {
 			}
 		);
 		if ( true !== $stored ) {
-			self::stop( 'The server is busy', 'Please go back and press Allow again.' );
+			self::stop( __( 'The server is busy', 'tw-divi-builder' ), __( 'Please go back and press Allow again.', 'tw-divi-builder' ) );
 		}
 		self::send_back( $p, array( 'code' => $code ) );
 	}
@@ -204,13 +204,13 @@ class TWDB_OAuth_Consent {
 		$site      = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 
 		$rows = array(
-			'Sends the result to' => $on_device ? 'an app on this computer (' . $return . ')' : $return,
-			'Will act as'         => $as ? $as->display_name . ' (' . implode( ', ', $as->roles ) . ')' : '-',
-			'Access'              => $read_only ? 'Read only (the site is in read-only mode)' : 'Read and change the site, within that user\'s permissions',
-			'Approved by'         => $me->user_login,
+			__( 'Sends the result to', 'tw-divi-builder' ) => $on_device ? /* translators: %s: host name */ sprintf( __( 'an app on this computer (%s)', 'tw-divi-builder' ), $return ) : $return,
+			__( 'Will act as', 'tw-divi-builder' )         => $as ? $as->display_name . ' (' . implode( ', ', $as->roles ) . ')' : '-',
+			__( 'Access', 'tw-divi-builder' )              => $read_only ? __( 'Read only (the site is in read-only mode)', 'tw-divi-builder' ) : __( 'Read and change the site, within that user\'s permissions', 'tw-divi-builder' ),
+			__( 'Approved by', 'tw-divi-builder' )         => $me->user_login,
 		);
 		if ( 'metadata' === ( isset( $client['source'] ) ? $client['source'] : '' ) ) {
-			$rows = array( 'Published by' => (string) $client['host'] ) + $rows;
+			$rows = array( __( 'Published by', 'tw-divi-builder' ) => (string) $client['host'] ) + $rows;
 		}
 		$facts = '';
 		foreach ( $rows as $label => $value ) {
@@ -225,19 +225,19 @@ class TWDB_OAuth_Consent {
 
 		$html = '<main class="box">'
 			. '<p class="eyebrow">' . esc_html( $site ) . '</p>'
-			. '<h1>Connect <strong>' . esc_html( (string) $client['name'] ) . '</strong>?</h1>'
-			. '<p>This AI app will be able to use the site builder tools. You can end the connection at any time under Settings &gt; TW Divi Builder &gt; Connected people.</p>'
+			. '<h1>' . sprintf( /* translators: %s: app name */ esc_html__( 'Connect %s?', 'tw-divi-builder' ), '<strong>' . esc_html( (string) $client['name'] ) . '</strong>' ) . '</h1>'
+			. '<p>' . esc_html__( 'This AI app will be able to use the site builder tools. You can end the connection at any time under Settings > TW Divi Builder > Connected people.', 'tw-divi-builder' ) . '</p>'
 			. '<dl>' . $facts . '</dl>'
-			. ( $on_device ? '<p class="warn">Allow only if you started this connection yourself from an app running on this computer.</p>' : '' )
+			. ( $on_device ? '<p class="warn">' . esc_html__( 'Allow only if you started this connection yourself from an app running on this computer.', 'tw-divi-builder' ) . '</p>' : '' )
 			. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 			. $hidden
 			. wp_nonce_field( self::NONCE, '_wpnonce', true, false )
-			. '<div class="actions"><button type="submit" name="decision" value="deny" class="secondary">Deny</button>'
-			. '<button type="submit" name="decision" value="allow" class="primary">Allow</button></div>'
+			. '<div class="actions"><button type="submit" name="decision" value="deny" class="secondary">' . esc_html__( 'Deny', 'tw-divi-builder' ) . '</button>'
+			. '<button type="submit" name="decision" value="allow" class="primary">' . esc_html__( 'Allow', 'tw-divi-builder' ) . '</button></div>'
 			. '</form>'
-			. '<p class="small"><a href="' . esc_url( wp_logout_url( self::self_url( $p ) ) ) . '">Use a different account</a></p>'
+			. '<p class="small"><a href="' . esc_url( wp_logout_url( self::self_url( $p ) ) ) . '">' . esc_html__( 'Use a different account', 'tw-divi-builder' ) . '</a></p>'
 			. '</main>';
-		self::output( 'Connect ' . $client['name'], $html, 200 );
+		self::output( sprintf( /* translators: %s: app name */ __( 'Connect %s', 'tw-divi-builder' ), $client['name'] ), $html, 200 );
 	}
 
 	/**
@@ -250,7 +250,7 @@ class TWDB_OAuth_Consent {
 	private static function stop( $title, $message, $switch_back = '' ) {
 		$html = '<main class="box"><h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $message ) . '</p>';
 		if ( '' !== $switch_back ) {
-			$html .= '<p class="small"><a href="' . esc_url( wp_logout_url( $switch_back ) ) . '">Sign in with another account</a></p>';
+			$html .= '<p class="small"><a href="' . esc_url( wp_logout_url( $switch_back ) ) . '">' . esc_html__( 'Sign in with another account', 'tw-divi-builder' ) . '</a></p>';
 		}
 		$html .= '</main>';
 		self::output( $title, $html, 400 );

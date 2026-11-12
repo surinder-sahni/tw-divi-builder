@@ -42,7 +42,7 @@ $twdb_messages = array(
 $twdb_fmt      = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 ?>
-<div class="wrap twdb-wrap">
+<div class="wrap twdb-wrap" id="twdb-settings" data-method="<?php echo esc_attr( ( $oauth_on && ! $new ) ? 'oauth' : 'key' ); ?>" data-force-key="<?php echo esc_attr( ( ! $oauth_on || $new ) ? '1' : '0' ); ?>" data-copied="<?php echo esc_attr__( 'Copied', 'tw-divi-builder' ); ?>">
 	<h1><?php esc_html_e( 'Tech Webers MCP Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
 	<p><?php esc_html_e( 'Connect Claude, ChatGPT, Codex, Gemini, DeepSeek Harness or any MCP app so it can build and edit this Divi 5 site.', 'tw-divi-builder' ); ?></p>
 
@@ -260,6 +260,11 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 					<td><label><input type="checkbox" name="helpers" value="1" <?php checked( ! isset( $settings['helpers'] ) || ! empty( $settings['helpers'] ) ); ?> /> <?php esc_html_e( 'Load a few KB of front-end helpers the AI skill relies on: buttons never change letter-spacing on hover, equal-height card rows (class twdb-equal-cards) and custom tabs made of buttons and rows (classes twdb-tabs / twdb-tab-btn / twdb-tab-panel). Leave on unless you use your own CSS for these.', 'tw-divi-builder' ); ?></label></td>
 				</tr>
 				<tr>
+					<th scope="row"><?php esc_html_e( 'Scripts and embeds', 'tw-divi-builder' ); ?></th>
+					<td><label><input type="checkbox" name="allow_ai_code" value="1" <?php checked( ! empty( $settings['allow_ai_code'] ) ); ?> /> <?php esc_html_e( 'Allow the AI to add scripts and embeds (JavaScript, iframes, inline event handlers, forms) to pages, Divi Code modules and Theme Builder layouts.', 'tw-divi-builder' ); ?></label>
+					<p class="description"><?php esc_html_e( 'When off, WordPress filters what the AI writes the same way it filters an Editor\'s content, even if the AI acts as an administrator. Design, text, images and CSS are not affected. Turn on only if you trust every connected AI app and the content it reads, because code added this way runs for every visitor.', 'tw-divi-builder' ); ?></p></td>
+				</tr>
+				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="allow_app_passwords" value="1" <?php checked( ! empty( $settings['allow_app_passwords'] ) ); ?> /> <?php esc_html_e( 'Also accept WordPress Application Passwords (Basic auth). Requests then run as that user.', 'tw-divi-builder' ); ?></label></td>
 				</tr>
@@ -348,39 +353,3 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 		?>
 	</p>
 </div>
-<style>
-.twdb-pre{background:#1d2327;color:#f0f0f1;padding:12px;max-width:900px;overflow:auto;white-space:pre;margin:6px 0}
-.twdb-picker{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px}
-.twdb-choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:170px;padding:10px 14px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;cursor:pointer;text-align:left}
-.twdb-choice span{font-size:12px;color:#646970}
-.twdb-choice.is-on{border-color:#2271b1;box-shadow:0 0 0 1px #2271b1;background:#f0f6fc}
-.twdb-card{background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:12px 16px;max-width:900px;margin:12px 0}
-.twdb-guide{max-width:900px}
-.twdb-steps li{margin-bottom:8px}
-.twdb-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-</style>
-<script>
-(function(){
-	var ai='claude', method='<?php echo $oauth_on ? 'oauth' : 'key'; ?>';
-	try{ if(window.localStorage){ ai=localStorage.getItem('twdb_ai')||ai; var m=localStorage.getItem('twdb_method'); if(m){method=m;} } }catch(e){}
-	<?php
-	if ( ! $oauth_on ) :
-		?>
-		method='key';<?php endif; ?>
-	<?php
-	if ( $new ) :
-		?>
-		method='key';<?php endif; ?>
-	function paint(){
-		document.querySelectorAll('#twdb-ai-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-ai')===ai);});
-		document.querySelectorAll('#twdb-method-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-method')===method);});
-		document.querySelectorAll('.twdb-guide').forEach(function(g){g.style.display=g.getAttribute('data-ai')===ai?'':'none';
-			g.querySelectorAll('.twdb-steps').forEach(function(o){o.style.display=o.getAttribute('data-method')===method?'':'none';});});
-		document.querySelectorAll('[data-addr]').forEach(function(a){a.style.display=a.getAttribute('data-addr')===method?'':'none';});
-	}
-	document.querySelectorAll('#twdb-ai-picker .twdb-choice').forEach(function(b){b.addEventListener('click',function(){ai=b.getAttribute('data-ai');try{localStorage.setItem('twdb_ai',ai);}catch(e){}paint();});});
-	document.querySelectorAll('#twdb-method-picker .twdb-choice').forEach(function(b){b.addEventListener('click',function(){method=b.getAttribute('data-method');try{localStorage.setItem('twdb_method',method);}catch(e){}paint();});});
-	if(document.getElementById('twdb-ai-picker')){paint();}
-	document.querySelectorAll('.twdb-copy').forEach(function(btn){btn.addEventListener('click',function(){var el=document.getElementById(btn.getAttribute('data-target'));if(!el){return;}var t=el.textContent;var done=function(){var o=btn.textContent;btn.textContent='<?php echo esc_js( __( 'Copied', 'tw-divi-builder' ) ); ?>';setTimeout(function(){btn.textContent=o;},1500);};if(navigator.clipboard){navigator.clipboard.writeText(t).then(done);}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}});});
-})();
-</script>

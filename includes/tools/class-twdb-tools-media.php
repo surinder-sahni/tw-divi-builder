@@ -161,6 +161,7 @@ class TWDB_Tools_Media {
 		// addresses, redirects are re-validated, the connection is pinned to the checked address and the
 		// download is capped while streaming.
 		$max = (int) apply_filters( 'twdb_max_upload_bytes', 25 * MB_IN_BYTES );
+		TWDB_Security::extend_time_limit( 120 );
 		$tmp = TWDB_Security::download( $url, $max, 60 );
 		if ( is_wp_error( $tmp ) ) {
 			throw new TWDB_Tool_Error( 'download_failed', 'Could not download the file: ' . $tmp->get_error_message() );

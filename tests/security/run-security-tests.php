@@ -98,6 +98,10 @@ function reset_state() {
 	remove_all_filters( 'pre_http_request' );
 	remove_all_filters( 'twdb_max_request_bytes' );
 	remove_all_filters( 'twdb_max_upload_bytes' );
+	// Per-request state in production; reset it between in-process tests.
+	remove_filter( 'user_has_cap', array( 'TWDB_Auth', 'drop_unfiltered_html' ), 10 );
+	remove_filter( 'content_save_pre', array( 'TWDB_Markup', 'canonical_before_kses' ), 8 );
+	kses_remove_filters();
 }
 
 add_filter(
@@ -999,6 +1003,167 @@ t( 'X3', 'Connections stored by version 1.4.1 and earlier keep working after the
 	eq( 200, $st, 'old refresh token still rotates' );
 	ok( 0 === strpos( $t['access_token'], 'twoa_' ), 'new access token issued' );
 	eq( 1, count( TWDB_OAuth::connections() ), 'listed under Connected people' );
+} );
+
+/* ================================================================== 1.4.2 regression tests */
+
+t( 'N1', 'AI code safeguard: scripts are filtered when "Allow scripts and embeds" is off, kept when on', function () {
+	$code = '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n"
+		. '<!-- wp:divi/code {"content":{"innerContent":{"desktop":{"value":"<div id=\"qa\">ok</div><script>alert(1)</script><iframe src=\"https://example.com\"></iframe><img src=x onerror=alert(2)>"}}},"builderVersion":"5.17.0"} /-->' . "\n"
+		. '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
+	set_setting( 'allow_ai_code', false );
+	$k = new_key();
+	list( , $env ) = tool( 'create_page', array( 'title' => 'policy off', 'content' => $code ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'saved: ' . wp_json_encode( $env ) );
+	$c = get_post( $env['id'] )->post_content;
+	ok( false === stripos( $c, '<script' ) && false === stripos( $c, '<iframe' ) && false === stripos( $c, 'onerror' ), 'script, iframe and handler removed' );
+	ok( false !== strpos( $c, 'id=\"qa\"' ) || false !== strpos( $c, 'qa' ), 'harmless markup kept' );
+	$blocks = parse_blocks( $c );
+	$code_b = $blocks[0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0];
+	eq( 'divi/code', $code_b['blockName'], 'Divi block structure intact (module not escaped into text)' );
+	ok( false === stripos( wp_json_encode( $code_b['attrs'] ), 'script' ), 'script removed from the module setting' );
+	ok( false !== strpos( $code_b['attrs']['content']['innerContent']['desktop']['value'], 'id="qa"' ), 'harmless HTML kept in the setting' );
+	reset_state();
+	set_setting( 'allow_ai_code', true );
+	$k = new_key();
+	list( , $env ) = tool( 'create_page', array( 'title' => 'policy on', 'content' => $code ), bearer( $k['key'] ) );
+	ok( false !== stripos( get_post( $env['id'] )->post_content, '<script' ), 'script kept when allowed (administrator acting user)' );
+} );
+
+t( 'N2', 'MCP: unsupported MCP-Protocol-Version answers 400; supported versions work', function () {
+	$k = new_key();
+	list( $st, $d ) = rpc( 'ping', array(), bearer( $k['key'] ) + array( 'mcp_protocol_version' => '1999-01-01' ) );
+	eq( 400, $st, 'unsupported version' );
+	eq( -32600, $d['error']['code'], 'json-rpc error' );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) + array( 'mcp_protocol_version' => '2025-06-18' ) );
+	eq( 200, $st, 'supported version' );
+	list( $st, $d ) = rpc( 'initialize', array( 'protocolVersion' => '2025-11-25', 'capabilities' => new stdClass(), 'clientInfo' => array( 'name' => 't', 'version' => '1' ) ), bearer( $k['key'] ) );
+	eq( '2025-11-25', $d['result']['protocolVersion'], 'negotiated newest version' );
+	ok( ! empty( $d['result']['serverInfo']['name'] ) && isset( $d['result']['capabilities']['tools'] ), 'server info and tools capability' );
+} );
+
+t( 'N3', 'MCP: null ids and non-object tool arguments are rejected', function () {
+	$k = new_key();
+	list( , $d ) = rest( 'POST', '/tw-divi/v1/mcp', array( 'jsonrpc' => '2.0', 'id' => null, 'method' => 'tools/list' ), bearer( $k['key'] ) );
+	eq( -32600, $d['error']['code'], 'null id' );
+	list( , $d ) = rpc( 'tools/call', array( 'name' => 'site_info', 'arguments' => array( 1, 2 ) ), bearer( $k['key'] ) );
+	eq( -32602, $d['error']['code'], 'list arguments' );
+	list( , $d ) = rpc( 'tools/call', array( 'name' => 'site_info', 'arguments' => 'x' ), bearer( $k['key'] ) );
+	eq( -32602, $d['error']['code'], 'string arguments' );
+	list( , $d ) = rpc( 'no/such/method', array(), bearer( $k['key'] ) );
+	eq( -32601, $d['error']['code'], 'method not found' );
+} );
+
+t( 'N4', 'Divi inactive: every tool answers cleanly (no internal error, no PHP warning)', function () {
+	$k        = new_key();
+	$warnings = array();
+	set_error_handler(
+		static function ( $no, $str, $file ) use ( &$warnings ) {
+			if ( false !== strpos( $file, 'tw-divi-builder' ) ) {
+				$warnings[] = $str . ' @' . basename( $file );
+			}
+			return false;
+		}
+	);
+	$pid  = mk_page( 1, 'draft', 'sweep' );
+	$args = array(
+		'get_page' => array( 'id' => $pid ), 'get_page_tree' => array( 'id' => $pid ), 'render_page' => array( 'id' => $pid ), 'validate_markup' => array( 'content' => '<!-- wp:divi/placeholder -->' . "\n" . '<!-- /wp:divi/placeholder -->' ),
+		'get_seo' => array( 'id' => $pid ), 'list_backups' => array(), 'get_custom_css' => array(), 'list_menus' => array(), 'get_divi_reference' => array( 'topic' => 'index' ),
+		'get_design_system' => array(), 'list_presets' => array(), 'list_templates' => array(), 'list_library_layouts' => array(), 'clear_divi_cache' => array( 'post_id' => $pid ),
+		'set_global_colors' => array( 'colors' => array( array( 'color' => '#ff0000' ) ) ), 'upsert_preset' => array( 'name' => 'x', 'attrs' => array( 'a' => 1 ) ), 'create_or_update_template' => array( 'default' => true ), 'save_library_layout' => array( 'content' => '<!-- wp:divi/placeholder -->' . "\n" . '<!-- /wp:divi/placeholder -->', 'title' => 'x' ),
+	);
+	$count = 0;
+	foreach ( TWDB_Tools::all() as $name => $def ) {
+		$a = isset( $args[ $name ] ) ? $args[ $name ] : array();
+		list( , $env ) = tool( $name, $a, bearer( $k['key'] ) );
+		ok( 'internal_error' !== err_code( $env ), $name . ' raised an internal error' );
+		if ( $def['divi'] ) {
+			ok( in_array( err_code( $env ), array( 'divi_not_active', 'invalid_arguments' ), true ), $name . ' reports Divi missing (or missing arguments first): ' . err_code( $env ) );
+		}
+		++$count;
+	}
+	restore_error_handler();
+	eq( array(), $warnings, 'no PHP warnings from plugin code' );
+	return $count . ' tools called';
+} );
+
+t( 'N5', 'UTF-8 truncation without mbstring matches mb_strcut and never splits a character', function () {
+	$samples = array( 'héllo wörld — ünïcödé 日本語テキスト 🚀 emoji', str_repeat( 'é', 50 ), "a\u{1F680}b\u{1F680}c", '' );
+	foreach ( $samples as $s ) {
+		for ( $start = 0; $start <= strlen( $s ); $start += 3 ) {
+			for ( $len = 0; $len <= strlen( $s ) + 2; $len += 2 ) {
+				$fallback = TWDB_Text::cut( $s, $start, $len, true );
+				eq( mb_strcut( $s, $start, $len, 'UTF-8' ), $fallback, "start $start len $len" );
+				ok( '' === $fallback || mb_check_encoding( $fallback, 'UTF-8' ), 'valid UTF-8' );
+			}
+		}
+	}
+} );
+
+t( 'N6', 'edit_page_modules: deleting or moving the last child of a container saves cleanly', function () {
+	$k = new_key();
+	$m = '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"<p>a</p>"}}},"builderVersion":"5.17.0"} /-->' . "\n" . '<!-- /wp:divi/column -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"<p>b</p>"}}},"builderVersion":"5.17.0"} /-->' . "\n" . '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
+	wp_set_current_user( 1 ); // Insert the fixture unfiltered, as the Visual Builder would save it.
+	$id       = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'n6', 'post_content' => $m ) );
+	$warnings = array();
+	set_error_handler(
+		static function ( $no, $str ) use ( &$warnings ) {
+			$warnings[] = $str;
+			return true;
+		}
+	);
+	list( , $env ) = tool( 'edit_page_modules', array( 'id' => $id, 'ops' => array( array( 'op' => 'move', 'path' => array( 0, 0, 1, 0 ), 'to_parent' => array( 0, 0, 0 ) ), array( 'op' => 'delete', 'path' => array( 0, 0, 0, 0 ) ) ) ), bearer( $k['key'] ) );
+	restore_error_handler();
+	ok( empty( $env['isError'] ), 'saved: ' . wp_json_encode( $env ) );
+	eq( array(), $warnings, 'no warnings' );
+	$c = get_post( $id )->post_content;
+	$attrs = wp_json_encode( parse_blocks( $c ) );
+	ok( false === strpos( $attrs, '<p>a<\/p>' ) && false !== strpos( $attrs, '<p>b<\/p>' ), 'right module deleted, moved module kept' );
+	eq( 3, substr_count( $c, '<!-- /wp:divi/column -->' ) + substr_count( $c, '<!-- /wp:divi/row -->' ), 'both columns and the row still closed' );
+} );
+
+t( 'N8', 'Acting user without unfiltered_html: Divi modules with HTML settings survive WordPress filtering', function () use ( $EDITOR ) {
+	if ( ! get_role( 'divi_writer' ) ) {
+		add_role( 'divi_writer', 'Divi writer', array( 'read' => true, 'edit_pages' => true, 'publish_pages' => true, 'edit_published_pages' => true ) );
+	}
+	$u = mk_user( 'sec_diviwriter', 'divi_writer' );
+	ok( ! user_can( $u, 'unfiltered_html' ), 'precondition: no unfiltered_html' );
+	set_acting( $u );
+	set_setting( 'allow_ai_code', true );
+	$k = new_key();
+	$m = '<!-- wp:divi/placeholder -->' . "\n" . '<!-- wp:divi/section {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/row {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/column {"builderVersion":"5.17.0"} -->' . "\n" . '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"<p>Hello <strong>world</strong> &amp; more<script>x()</script></p>"}}},"builderVersion":"5.17.0"} /-->' . "\n" . '<!-- /wp:divi/column -->' . "\n" . '<!-- /wp:divi/row -->' . "\n" . '<!-- /wp:divi/section -->' . "\n" . '<!-- /wp:divi/placeholder -->';
+	list( , $env ) = tool( 'create_page', array( 'title' => 'n8', 'content' => $m ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'saved' );
+	$blocks = parse_blocks( get_post( $env['id'] )->post_content );
+	$text   = $blocks[0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0]['innerBlocks'][0];
+	eq( 'divi/text', $text['blockName'], 'text module intact' );
+	$v = $text['attrs']['content']['innerContent']['desktop']['value'];
+	ok( false !== strpos( $v, '<strong>world</strong>' ) && false === stripos( $v, '<script' ), 'formatting kept, script removed: ' . $v );
+} );
+
+t( 'N7', 'Upgrade routine: existing sites keep scripts allowed and get an autoloaded option; fresh installs start safe', function () {
+	global $wpdb;
+	$old = TWDB_Settings::defaults();
+	unset( $old['allow_ai_code'] );
+	delete_option( 'twdb_settings' );
+	add_option( 'twdb_settings', $old, '', 'no' );
+	delete_option( 'twdb_version' );
+	TWDB_Plugin::maybe_upgrade();
+	wp_cache_delete( 'twdb_settings', 'options' );
+	$s = get_option( 'twdb_settings' );
+	ok( true === $s['allow_ai_code'], 'existing install keeps previous behaviour' );
+	$al = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'twdb_settings' ) );
+	ok( in_array( $al, array( 'yes', 'on', 'auto-on' ), true ), 'autoloaded (' . $al . ')' );
+	eq( TWDB_VERSION, get_option( 'twdb_version' ), 'version stored' );
+	delete_option( 'twdb_settings' );
+	delete_option( 'twdb_version' );
+	wp_set_current_user( 1 );
+	TWDB_Plugin::activate();
+	TWDB_Plugin::maybe_upgrade();
+	wp_cache_delete( 'twdb_settings', 'options' );
+	$s = get_option( 'twdb_settings' );
+	ok( false === $s['allow_ai_code'], 'fresh install starts with the safeguard on' );
+	eq( 1, (int) $s['acting_user'], 'activating admin is the acting user' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

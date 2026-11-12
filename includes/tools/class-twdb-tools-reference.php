@@ -177,12 +177,9 @@ class TWDB_Tools_Reference {
 		}
 
 		$total = strlen( $text );
-		$chunk = substr( $text, $offset, $max );
-		// Avoid cutting a multibyte character.
-		if ( function_exists( 'mb_strcut' ) ) {
-			$chunk = mb_strcut( $text, $offset, $max, 'UTF-8' );
-		}
-		$next = $offset + strlen( $chunk );
+		// UTF-8 safe even without mbstring.
+		$chunk = TWDB_Text::cut( $text, $offset, $max );
+		$next  = $offset + strlen( $chunk );
 		return array(
 			'topic'       => $topic,
 			'search'      => $search,

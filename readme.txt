@@ -4,11 +4,11 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect AI clients (Claude, ChatGPT, Codex, Gemini, Cursor, Grok Bot, any MCP client) to your Divi 5 site and let them build pages, design systems, Theme Builder templates, menus and more.
+Connect AI clients to WordPress and build, edit, and manage Divi 5 websites through a secure MCP server.
 
 == Description ==
 
@@ -16,10 +16,11 @@ Tech Webers MCP Builder for Divi 5 adds a secure MCP (Model Context Protocol) se
 
 `https://your-site.com/wp-json/tw-divi/v1/mcp`
 
-AI clients connect to it by signing in with WordPress (OAuth) or with a connector key, and get 34 tools:
+AI clients (Claude, ChatGPT, Codex, Gemini CLI, Cursor and any other MCP client) connect to it by signing in with WordPress (OAuth) or with a connector key, and get 36 tools:
 
 * **Site:** site_info, get_divi_reference (bundled Divi 5 markup docs), set_front_page, set_posts_page
 * **Pages:** list_pages, list_posts, get_page, validate_markup, create_page, update_page (replace / append / prepend / find-and-replace), trash_page, render_page
+* **Modules:** get_page_tree, edit_page_modules (edit, add, move, replace or delete single modules by path)
 * **Safety:** list_backups, restore_backup (a restore point is saved automatically before every overwrite)
 * **Design system:** get_design_system, set_global_colors, delete_global_color, set_global_variables, list_presets, upsert_preset, delete_preset
 * **Theme Builder:** list_templates, create_or_update_template (header / body / footer)
@@ -39,7 +40,8 @@ Safety features:
 * An automatic restore point before every overwrite (last 25 per item), and new pages are drafts by default.
 * A History tab with the last 300 changes and connection events: who (key name, or app and approving administrator), tool, page or item, result.
 * Divi markup is validated before saving, and broken markup is rejected.
-* Media downloads only from public URLs (WordPress SSRF protection).
+* Media imports only from public addresses (private, loopback, link-local and cloud-metadata addresses are refused on every redirect), and only image, audio, video and document files.
+* Scripts and embeds written by the AI are filtered out unless you allow them (see FAQ).
 
 Tools marked BETA write Divi data structures that have not yet been checked on every Divi 5 release. Check the result in the Visual Builder after you use them.
 
@@ -89,6 +91,9 @@ Some Apache/CGI hosts strip it. Use the `X-TW-Divi-Key: YOUR_API_KEY` header ins
 = claude.ai says it could not register with the sign-in service =
 Open the addresses listed under "Sign-in not connecting?" on the Connection tab. Each must show JSON in your browser. Some hosts answer every /.well-known/ address themselves, and a site in a subfolder (for example /eacare/) needs those addresses to be served from that folder. If they cannot be fixed, use the connector key route: it needs none of them.
 
+= Can the AI add JavaScript, iframes or Divi Code modules? =
+Only if you allow it. Under Settings > TW Divi Builder > Access settings, "Allow the AI to add scripts and embeds" is **off** on new installations: WordPress then filters what the AI writes the same way it filters an Editor's content, so scripts, iframes, inline event handlers and forms are removed from pages, Code modules and Theme Builder layouts. Layout, text, images, presets and CSS are not affected. Sites that used an earlier version keep their previous behaviour (allowed) until you change the setting. Turn it on only if you trust every connected app and the content it reads, because code added this way runs for every visitor. The plugin itself never runs PHP sent by a client.
+
 = Is there also a plain REST API? =
 Yes. `GET /wp-json/tw-divi/v1/tools` lists the tools. `POST /wp-json/tw-divi/v1/tools/{tool_name}` with a JSON body runs one. It uses the same key and the same rules.
 
@@ -111,6 +116,20 @@ Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
 Third-party code and documents bundled with the plugin, and their licences, are listed in THIRD-PARTY-NOTICES.txt. Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
 
 == Changelog ==
+
+= 1.4.2 =
+* New: setting "Allow the AI to add scripts and embeds". Off on new installations: WordPress filters scripts, iframes and event handlers out of what the AI writes. Sites upgrading from earlier versions keep their previous behaviour.
+* New: a stored plugin version with one-time upgrade steps (replaces a check that ran on every page load).
+* Fix: when the acting user lacks the unfiltered_html capability (for example an Editor, or any user on multisite), WordPress's HTML filter turned Divi modules that contain HTML into escaped text, destroying them. Divi markup is now stored in WordPress's canonical block form before filtering, so only unsafe code is removed and the layout survives.
+* Security (multisite): a connector key created by a site administrator can no longer act as a network Super Admin, and the automatic "AI acts as user" fallback never picks a Super Admin.
+* Fix: deleting or moving the last module out of a container with edit_page_modules raised PHP warnings while saving.
+* Fix: truncating large pages and reference documents no longer needs the mbstring extension (UTF-8 safe fallback).
+* Fix: cache clearing no longer calls a WordPress 6.1 function on WordPress 6.0.
+* MCP: unsupported MCP-Protocol-Version headers are answered with 400; request ids must be strings or integers; tool arguments must be a JSON object.
+* Performance: the settings option is autoloaded; Divi detection is computed once per request; admin CSS and JavaScript are separate files loaded only on the plugin's settings screen.
+* i18n: the OAuth approval page is translatable.
+* Long downloads and loopback renders ask for more PHP execution time where the host allows it.
+* Readme: short description within 150 characters; tool list, external services and code policy documented.
 
 = 1.4.1 =
 * Change: new, original "Sign in with WordPress" (OAuth 2.1) server written from the published specifications, with a redesigned approval page. Endpoints and token formats are unchanged, and existing connections are converted automatically and stay signed in.

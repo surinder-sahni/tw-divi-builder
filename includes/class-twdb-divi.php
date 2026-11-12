@@ -33,6 +33,10 @@ class TWDB_Divi {
 	 * @return array
 	 */
 	public static function status() {
+		static $cached = null;
+		if ( null !== $cached && did_action( 'after_setup_theme' ) ) {
+			return $cached;
+		}
 		$theme    = wp_get_theme();
 		$template = strtolower( (string) $theme->get_template() );
 		$product  = '';
@@ -53,13 +57,17 @@ class TWDB_Divi {
 		$active   = '' !== $product && ( function_exists( 'et_get_option' ) || defined( 'ET_BUILDER_VERSION' ) || defined( 'ET_CORE_VERSION' ) );
 		$is_divi5 = $active && ( defined( 'ET_BUILDER_5_DIR' ) || class_exists( '\ET\Builder\Packages\GlobalData\GlobalData' ) || ( '' !== $version && version_compare( $version, '5.0.0-alpha', '>=' ) ) );
 
-		return array(
+		$result = array(
 			'active'   => $active,
 			'is_divi5' => $is_divi5,
 			'product'  => $product,
 			'version'  => $version,
 			'theme'    => $theme->get( 'Name' ),
 		);
+		if ( did_action( 'after_setup_theme' ) ) {
+			$cached = $result; // Divi's constants are only final once the theme has loaded.
+		}
+		return $result;
 	}
 
 	/**

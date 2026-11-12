@@ -31,6 +31,7 @@ class TWDB_Settings {
 			'allow_path_key'      => true,
 			'allow_oauth'         => true,
 			'helpers'             => true,
+			'allow_ai_code'       => false,
 		);
 	}
 
@@ -70,16 +71,23 @@ class TWDB_Settings {
 			// editor must never start acting as an administrator because that editor was deleted.
 			return get_userdata( $id ) ? $id : 0;
 		}
-		// Never configured (e.g. activated from WP-CLI): the first administrator, as before.
+		// Never configured (e.g. activated from WP-CLI, or a network-activated sub-site): the first
+		// administrator of this site. On a network a Super Admin is never picked implicitly: the site's own
+		// administrators could otherwise act with network-wide powers through the AI.
 		$admins = get_users(
 			array(
 				'role'    => 'administrator',
-				'number'  => 1,
+				'number'  => 20,
 				'orderby' => 'ID',
 				'fields'  => 'ID',
 			)
 		);
-		return $admins ? (int) $admins[0] : 0;
+		foreach ( (array) $admins as $admin_id ) {
+			if ( ! is_multisite() || ! is_super_admin( (int) $admin_id ) ) {
+				return (int) $admin_id;
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -182,6 +190,7 @@ class TWDB_Settings {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_post_twdb_save_settings', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_twdb_create_key', array( __CLASS__, 'handle_create_key' ) );
 		add_action( 'admin_post_twdb_revoke_key_id', array( __CLASS__, 'handle_revoke_key_id' ) );
@@ -200,6 +209,19 @@ class TWDB_Settings {
 	public static function action_links( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( self::page_url() ) . '">' . esc_html__( 'Settings', 'tw-divi-builder' ) . '</a>' );
 		return $links;
+	}
+
+	/**
+	 * Settings-screen CSS and JS, loaded on that screen only.
+	 *
+	 * @param string $hook Current admin page hook.
+	 */
+	public static function assets( $hook ) {
+		if ( 'settings_page_' . self::PAGE_SLUG !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'twdb-admin', TWDB_URL . 'assets/twdb-admin.css', array(), TWDB_VERSION );
+		wp_enqueue_script( 'twdb-admin', TWDB_URL . 'assets/twdb-admin.js', array(), TWDB_VERSION, true );
 	}
 
 	/**
@@ -256,13 +278,14 @@ class TWDB_Settings {
 		$settings['allow_url_key']       = ! empty( $_POST['allow_url_key'] );
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
 		$settings['helpers']             = ! empty( $_POST['helpers'] );
+		$settings['allow_ai_code']       = ! empty( $_POST['allow_ai_code'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
 		$groups             = isset( $_POST['groups'] ) && is_array( $_POST['groups'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['groups'] ) ) : array();
 		$settings['groups'] = array_values( array_intersect( $valid_groups, $groups ) );
 
-		update_option( 'twdb_settings', $settings, false );
+		TWDB_Plugin::save_settings( $settings );
 		TWDB_Audit_Log::$via   = 'admin';
 		TWDB_Audit_Log::$actor = '';
 		TWDB_Audit_Log::add(

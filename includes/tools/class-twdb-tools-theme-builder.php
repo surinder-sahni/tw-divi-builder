@@ -141,7 +141,7 @@ class TWDB_Tools_Theme_Builder {
 		if ( ! $master ) {
 			return array();
 		}
-		return array_values( array_filter( array_map( 'intval', (array) get_post_meta( $master, '_et_template' ) ) ) );
+		return array_values( array_filter( array_map( 'intval', (array) get_post_meta( $master, '_et_template', false ) ) ) );
 	}
 
 	/**
@@ -157,8 +157,8 @@ class TWDB_Tools_Theme_Builder {
 			'title'        => html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ),
 			'default'      => '1' === (string) get_post_meta( $id, '_et_default', true ),
 			'enabled'      => '1' === (string) get_post_meta( $id, '_et_enabled', true ),
-			'use_on'       => array_values( (array) get_post_meta( $id, '_et_use_on' ) ),
-			'exclude_from' => array_values( (array) get_post_meta( $id, '_et_exclude_from' ) ),
+			'use_on'       => array_values( (array) get_post_meta( $id, '_et_use_on', false ) ),
+			'exclude_from' => array_values( (array) get_post_meta( $id, '_et_exclude_from', false ) ),
 		);
 		foreach ( array_keys( self::SLOTS ) as $slot ) {
 			$lid = (int) get_post_meta( $id, '_et_' . $slot . '_layout_id', true );

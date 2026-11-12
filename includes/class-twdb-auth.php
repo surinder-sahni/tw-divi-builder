@@ -134,6 +134,11 @@ class TWDB_Auth {
 		if ( ! $user_id ) {
 			return new WP_Error( 'twdb_no_user', 'No acting user is configured. Choose one in Settings > TW Divi Builder.', array( 'status' => 403 ) );
 		}
+		// A key is as strong as the administrator who created it: on a network, a key made by a site
+		// administrator must not act as a Super Admin (same rule as OAuth approvals).
+		if ( $rec && ! empty( $rec['by'] ) && ! TWDB_Settings::may_delegate( (int) $rec['by'], $user_id ) ) {
+			return new WP_Error( 'twdb_forbidden', 'This key was created by an administrator who may not let the AI act as the configured user (a network Super Admin). Choose a different "AI acts as user".', array( 'status' => 403 ) );
+		}
 		wp_set_current_user( $user_id );
 		TWDB_Audit_Log::$via   = $via;
 		TWDB_Audit_Log::$actor = $label;
@@ -149,7 +154,38 @@ class TWDB_Auth {
 		if ( ! current_user_can( self::MIN_CAPABILITY ) ) {
 			return new WP_Error( 'twdb_forbidden', 'The authenticated user cannot edit pages, so it cannot use the Divi builder tools.', array( 'status' => 403 ) );
 		}
+		self::apply_code_policy();
+		// Whenever WordPress will filter what this request saves, give the filter canonical block markup so it
+		// cleans attribute values instead of breaking Divi modules.
+		add_filter( 'content_save_pre', array( 'TWDB_Markup', 'canonical_before_kses' ), 8 );
 		return true;
+	}
+
+	/**
+	 * Unless "Allow the AI to add scripts and embeds" is on, the request runs without unfiltered_html, so
+	 * WordPress filters what the AI writes (scripts, iframes, event handlers, forms are removed from page
+	 * content, Divi Code modules and Theme Builder layouts) exactly as it does for an Editor on multisite or a
+	 * site with DISALLOW_UNFILTERED_HTML. The acting user's other capabilities are untouched.
+	 */
+	public static function apply_code_policy() {
+		if ( ! empty( TWDB_Settings::value( 'allow_ai_code' ) ) ) {
+			return;
+		}
+		add_filter( 'user_has_cap', array( __CLASS__, 'drop_unfiltered_html' ), 10, 1 );
+		if ( function_exists( 'kses_init' ) ) {
+			kses_init(); // Re-evaluate the content filters for the restricted capability set.
+		}
+	}
+
+	/**
+	 * user_has_cap: remove unfiltered_html for this API request.
+	 *
+	 * @param array $allcaps Capabilities.
+	 * @return array
+	 */
+	public static function drop_unfiltered_html( $allcaps ) {
+		$allcaps['unfiltered_html'] = false;
+		return $allcaps;
 	}
 
 	/**

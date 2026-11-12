@@ -18,6 +18,39 @@ class TWDB_Markup {
 	const PLACEHOLDER_CLOSE = '<!-- /wp:divi/placeholder -->';
 
 	/**
+	 * Rewrite Divi block markup in WordPress's canonical serialization, in which "<", ">", "&" and quotes
+	 * inside block attributes are JSON-escaped (\u003c ...), the form Divi's own builder saves.
+	 *
+	 * Needed before WordPress's HTML filter (kses) runs: kses understands canonical block markup and filters
+	 * each attribute value, but raw HTML inside a block comment (as AI clients write it) makes kses escape the
+	 * whole comment, which destroys the module.
+	 *
+	 * @param string $markup Markup.
+	 * @return string
+	 */
+	public static function canonical( $markup ) {
+		$markup = (string) $markup;
+		if ( false === strpos( $markup, '<!-- wp:' ) || ! function_exists( 'parse_blocks' ) ) {
+			return $markup;
+		}
+		return serialize_blocks( parse_blocks( $markup ) );
+	}
+
+	/**
+	 * content_save_pre (priority 8, before kses at 10): canonicalise Divi markup when the content is going to
+	 * be filtered, i.e. when the current user lacks unfiltered_html. Receives and returns slashed data.
+	 *
+	 * @param string $slashed Slashed post content.
+	 * @return string
+	 */
+	public static function canonical_before_kses( $slashed ) {
+		if ( current_user_can( 'unfiltered_html' ) || ! is_string( $slashed ) || false === strpos( $slashed, '<!-- wp:divi/' ) ) {
+			return $slashed;
+		}
+		return wp_slash( self::canonical( wp_unslash( $slashed ) ) );
+	}
+
+	/**
 	 * Validate markup.
 	 *
 	 * @param string $markup              Markup.

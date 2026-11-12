@@ -434,10 +434,13 @@ class TWDB_Tools_Pages {
 	 */
 	private static function kses_warning( $id, $intended ) {
 		$saved = (string) get_post_field( 'post_content', $id, 'raw' );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$intended = TWDB_Markup::canonical( $intended ); // Saved in canonical form before filtering.
+		}
 		if ( trim( $saved ) !== trim( $intended ) ) {
 			return current_user_can( 'unfiltered_html' )
 				? 'Saved content differs from what was sent (a plugin filtered it). Check get_page.'
-				: 'WordPress filtered the saved content because the acting user lacks unfiltered_html (scripts/iframes/some attributes removed). Use an Administrator as the acting user.';
+				: ( empty( TWDB_Settings::value( 'allow_ai_code' ) ) && user_can( get_current_user_id(), 'manage_options' ) ? 'WordPress filtered the saved content (scripts, iframes, event handlers removed) because "Allow the AI to add scripts and embeds" is off in Settings > TW Divi Builder > Access settings. Build with native Divi modules, or ask the site owner to turn it on.' : 'WordPress filtered the saved content because the acting user lacks unfiltered_html (scripts/iframes/some attributes removed). Use an Administrator as the acting user.' );
 		}
 		return null;
 	}
@@ -566,7 +569,7 @@ class TWDB_Tools_Pages {
 			$content                  = (string) $post->post_content;
 			$out['content_length']    = strlen( $content );
 			$out['content_truncated'] = strlen( $content ) > $max;
-			$out['content']           = $out['content_truncated'] ? mb_strcut( $content, 0, $max, 'UTF-8' ) : $content;
+			$out['content']           = $out['content_truncated'] ? TWDB_Text::cut( $content, 0, $max ) : $content;
 		}
 		return $out;
 	}
@@ -988,6 +991,7 @@ class TWDB_Tools_Pages {
 
 		if ( 'full' === $mode ) {
 			$url = 'publish' === $post->post_status ? get_permalink( $post ) : $preview;
+			TWDB_Security::extend_time_limit( 60 );
 			$res = wp_remote_get(
 				$url,
 				array(
@@ -1048,7 +1052,7 @@ class TWDB_Tools_Pages {
 			'http_status' => $status,
 			'html_length' => $len,
 			'truncated'   => $len > $max,
-			'html'        => $len > $max ? mb_strcut( $html, 0, $max, 'UTF-8' ) : $html,
+			'html'        => $len > $max ? TWDB_Text::cut( $html, 0, $max ) : $html,
 			'notes'       => $notes,
 		);
 	}

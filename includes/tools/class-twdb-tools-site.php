@@ -123,7 +123,7 @@ class TWDB_Tools_Site {
 		$settings = TWDB_Settings::get();
 		$divi     = TWDB_Divi::status();
 		return array(
-			'site'            => array(
+			'site'               => array(
 				'name'       => get_bloginfo( 'name' ),
 				'tagline'    => get_bloginfo( 'description' ),
 				'home_url'   => home_url( '/' ),
@@ -132,20 +132,20 @@ class TWDB_Tools_Site {
 				'timezone'   => wp_timezone_string(),
 				'permalinks' => (string) get_option( 'permalink_structure' ),
 			),
-			'versions'        => array(
+			'versions'           => array(
 				'wordpress' => $wp_version,
 				'php'       => current_user_can( 'manage_options' ) ? PHP_VERSION : '',
 				'plugin'    => TWDB_VERSION,
 			),
-			'divi'            => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
-			'theme'           => array(
+			'divi'               => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
+			'theme'              => array(
 				'name'     => $theme->get( 'Name' ),
 				'version'  => $theme->get( 'Version' ),
 				'template' => $theme->get_template(),
 				'is_child' => (bool) $theme->parent(),
 			),
-			'active_plugins'  => $plugins,
-			'reading'         => array(
+			'active_plugins'     => $plugins,
+			'reading'            => array(
 				'show_on_front' => get_option( 'show_on_front' ),
 				'front_page'    => $front ? array(
 					'id'    => $front,
@@ -156,9 +156,9 @@ class TWDB_Tools_Site {
 					'title' => html_entity_decode( get_the_title( $posts ), ENT_QUOTES, 'UTF-8' ),
 				) : null,
 			),
-			'menu_locations'  => $locs,
-			'seo_plugin'      => self::seo_plugin(),
-			'acting_user'     => array(
+			'menu_locations'     => $locs,
+			'seo_plugin'         => self::seo_plugin(),
+			'acting_user'        => array(
 				'id'                 => $user->ID,
 				'login'              => $user->user_login,
 				'roles'              => array_values( $user->roles ),
@@ -168,11 +168,12 @@ class TWDB_Tools_Site {
 				'upload_files'       => current_user_can( 'upload_files' ),
 				'publish_pages'      => current_user_can( 'publish_pages' ),
 			),
-			'plugin_settings' => array(
+			'plugin_settings'    => array(
 				'read_only'      => (bool) $settings['read_only'],
 				'enabled_groups' => array_values( (array) $settings['groups'] ),
 			),
-			'notes'           => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
+			'plugin_code_policy' => empty( $settings['allow_ai_code'] ) ? 'Scripts, iframes and event handlers written by the AI are removed by WordPress (setting "Allow the AI to add scripts and embeds" is off). Build with native Divi modules.' : 'The AI may add scripts and embeds as far as the acting user\'s own permissions allow.',
+			'notes'              => current_user_can( 'unfiltered_html' ) ? array() : array( empty( $settings['allow_ai_code'] ) ? 'Scripts, iframes and inline event handlers you write will be removed when saved (site setting). Use native Divi modules; ask the site owner if an embed is essential.' : 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
 		);
 	}
 

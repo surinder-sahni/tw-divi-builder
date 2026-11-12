@@ -22,6 +22,18 @@ class TWDB_Security {
 	 */
 	private static $pins = array();
 
+	/**
+	 * Give a long-running tool (download, loopback render) enough time, where the host allows it.
+	 *
+	 * @param int $seconds Seconds.
+	 */
+	public static function extend_time_limit( $seconds ) {
+		$disabled = array_map( 'trim', explode( ',', (string) ini_get( 'disable_functions' ) ) );
+		if ( function_exists( 'set_time_limit' ) && ! in_array( 'set_time_limit', $disabled, true ) ) {
+			set_time_limit( (int) $seconds ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Raised only for a download / render the client asked for.
+		}
+	}
+
 	/* ------------------------------------------------------------------
 	 * Client IP and rate limiting
 	 * ---------------------------------------------------------------- */

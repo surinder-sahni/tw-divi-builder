@@ -123,7 +123,12 @@ class TWDB_Tools_Modules {
 	private static function normalize( array $blocks ) {
 		foreach ( $blocks as &$b ) {
 			$b['innerBlocks'] = self::normalize( $b['innerBlocks'] );
-			if ( ! empty( $b['innerBlocks'] ) ) {
+			if ( empty( $b['innerBlocks'] ) && in_array( null, (array) $b['innerContent'], true ) ) {
+				// A container whose last child was deleted or moved out: keep it as an open/close pair, but
+				// drop the slots that pointed at children (serialize_blocks() would read missing blocks).
+				$b['innerContent'] = array( "\n" );
+				$b['innerHTML']    = "\n";
+			} elseif ( ! empty( $b['innerBlocks'] ) ) {
 				$ic = array( "\n" );
 				foreach ( $b['innerBlocks'] as $unused ) {
 					$ic[] = null;

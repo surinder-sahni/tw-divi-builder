@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once TWDB_DIR . 'includes/class-twdb-text.php';
 require_once TWDB_DIR . 'includes/class-twdb-security.php';
 require_once TWDB_DIR . 'includes/class-twdb-settings.php';
 require_once TWDB_DIR . 'includes/class-twdb-audit-log.php';
@@ -64,6 +65,7 @@ final class TWDB_Plugin {
 	 * Constructor.
 	 */
 	private function __construct() {
+		add_action( 'init', array( __CLASS__, 'maybe_upgrade' ), 1 );
 		add_action( 'init', array( 'TWDB_Backups', 'register_post_type' ) );
 		add_action( 'rest_api_init', array( 'TWDB_MCP_Server', 'register_routes' ) );
 		add_filter( 'rest_pre_serve_request', array( 'TWDB_MCP_Server', 'maybe_serve_empty' ), 10, 4 );
@@ -86,10 +88,48 @@ final class TWDB_Plugin {
 		if ( empty( $settings['acting_user'] ) ) {
 			$settings['acting_user'] = get_current_user_id();
 		}
-		update_option( 'twdb_settings', $settings, false );
+		self::save_settings( $settings );
 		if ( false === get_option( 'twdb_audit_log' ) ) {
 			add_option( 'twdb_audit_log', array(), '', 'no' );
 		}
+	}
+
+	/**
+	 * Store the settings option with autoload on: it is read on every front-end request (helper assets and
+	 * the /.well-known/ responder), so loading it with the other autoloaded options saves a query per page.
+	 *
+	 * @param array $settings Settings.
+	 */
+	public static function save_settings( array $settings ) {
+		if ( false === get_option( 'twdb_settings' ) ) {
+			add_option( 'twdb_settings', $settings, '', 'yes' );
+			return;
+		}
+		update_option( 'twdb_settings', $settings, true );
+	}
+
+	/**
+	 * Run one-time upgrade steps when the stored version differs from the code (fresh installs included).
+	 */
+	public static function maybe_upgrade() {
+		$stored = (string) get_option( 'twdb_version', '' );
+		if ( TWDB_VERSION === $stored ) {
+			return;
+		}
+		$settings = get_option( 'twdb_settings' );
+		if ( is_array( $settings ) ) {
+			// Sites that existed before 1.4.2 keep their behaviour: the AI may write scripts and embeds as the
+			// acting user's own permissions allow. New installs start with the safeguard on (setting off).
+			if ( ! array_key_exists( 'allow_ai_code', $settings ) ) {
+				$settings['allow_ai_code'] = true;
+			}
+			// Earlier versions stored the option with autoload off; re-create it autoloaded.
+			delete_option( 'twdb_settings' );
+			self::save_settings( $settings );
+		}
+		// Connections stored by 1.4.1 and earlier in a single option are converted once.
+		TWDB_OAuth_Repository::upgrade();
+		update_option( 'twdb_version', TWDB_VERSION, true );
 	}
 
 	/**

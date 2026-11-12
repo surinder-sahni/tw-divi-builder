@@ -128,7 +128,13 @@ class TWDB_MCP_Server {
 			return self::rpc_error_response( null, -32600, 'Invalid Request: expected a JSON-RPC 2.0 object or batch array.', 400 );
 		}
 
-		$session = (string) $request->get_header( 'mcp_session_id' );
+		// MCP 2025-06-18+: after initialization a client sends the negotiated version in MCP-Protocol-Version;
+		// an unsupported value must be answered with 400 Bad Request.
+		$proto = trim( (string) $request->get_header( 'mcp_protocol_version' ) );
+		if ( '' !== $proto && ! in_array( $proto, self::SUPPORTED_VERSIONS, true ) ) {
+			return self::rpc_error_response( null, -32600, 'Unsupported MCP-Protocol-Version "' . substr( preg_replace( '/[^0-9A-Za-z._-]/', '', $proto ), 0, 20 ) . '". Supported: ' . implode( ', ', self::SUPPORTED_VERSIONS ) . '.', 400 );
+		}
+		$session = substr( preg_replace( '/[^\x21-\x7E]/', '', (string) $request->get_header( 'mcp_session_id' ) ), 0, 128 );
 
 		if ( wp_is_numeric_array( $msg ) ) {
 			if ( count( $msg ) > (int) apply_filters( 'twdb_max_batch', self::MAX_BATCH ) ) {
@@ -168,8 +174,9 @@ class TWDB_MCP_Server {
 		}
 		$has_id = array_key_exists( 'id', $msg );
 		$id     = $has_id ? $msg['id'] : null;
-		if ( $has_id && null !== $id && ! is_string( $id ) && ! is_int( $id ) && ! is_float( $id ) ) {
-			return self::rpc_error( null, -32600, 'Invalid Request: "id" must be a string or number.' );
+		if ( $has_id && ! is_string( $id ) && ! is_int( $id ) ) {
+			// MCP: request ids are strings or integers and must not be null.
+			return self::rpc_error( null, -32600, 'Invalid Request: "id" must be a string or an integer.' );
 		}
 
 		if ( ! isset( $msg['method'] ) ) {
@@ -233,7 +240,10 @@ class TWDB_MCP_Server {
 				if ( '' === $name || ! isset( $all[ $name ] ) ) {
 					return self::rpc_error( $id, -32602, 'Unknown tool: ' . ( '' === $name ? '(missing name)' : $name ) );
 				}
-				$args   = isset( $params['arguments'] ) ? $params['arguments'] : array();
+				$args = isset( $params['arguments'] ) ? $params['arguments'] : array();
+				if ( ! is_array( $args ) || ( $args && wp_is_numeric_array( $args ) ) ) {
+					return self::rpc_error( $id, -32602, 'Invalid params: "arguments" must be a JSON object.' );
+				}
 				$result = TWDB_Tools::call( $name, $args );
 				return self::rpc_result( $id, self::tool_result( $result ) );
 
