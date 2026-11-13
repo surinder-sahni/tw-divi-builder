@@ -187,7 +187,7 @@ class TWDB_Tools_Modules {
 	private static function first_string( $v ) {
 		if ( is_string( $v ) ) {
 			$t = trim( wp_strip_all_tags( $v ) );
-			return '' !== $t ? mb_substr( $t, 0, 80 ) : '';
+			return '' !== $t ? TWDB_Text::substr( $t, 0, 80 ) : '';
 		}
 		if ( is_array( $v ) ) {
 			foreach ( $v as $x ) {

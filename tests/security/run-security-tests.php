@@ -1111,8 +1111,8 @@ t( 'N5', 'UTF-8 truncation never splits a character, stays in budget and pages w
 			for ( $len = 0; $len <= strlen( $s ) + 2; $len += 2 ) {
 				$out = TWDB_Text::cut( $s, $start, $len );
 				ok( strlen( $out ) <= $len, 'within budget' );
-				ok( '' === $out || mb_check_encoding( $out, 'UTF-8' ), 'valid UTF-8' );
-				if ( 0 === $start ) {
+				ok( '' === $out || 1 === preg_match( '//u', $out ), 'valid UTF-8' );
+				if ( 0 === $start && function_exists( 'mb_strcut' ) ) {
 					eq( mb_strcut( $s, 0, $len, 'UTF-8' ), $out, "prefix len $len matches mb_strcut" );
 				}
 			}
@@ -1441,6 +1441,125 @@ t( 'U4', 'Rotation: a new key works at once, the revoked one fails everywhere, o
 	ok( $c['key'] !== $a['key'] && strlen( $c['key'] ) >= 32, 'new random key' );
 	list( $st, $d ) = rpc( 'ping', array(), bearer( 'twdb_' . str_repeat( 'x', 40 ) ) );
 	ok( false === strpos( wp_json_encode( $d ), str_repeat( 'x', 40 ) ), 'a wrong key is not echoed back' );
+} );
+
+/* ================================================================== 1.4.5: no mbstring dependency */
+
+function utf8_ok( $s ) {
+	return '' === $s || 1 === preg_match( '//u', $s );
+}
+// 4-byte emoji, 3-byte CJK and 2-byte accented letters: a byte-based limit would split them.
+define( 'TWDB_T_MIX', str_repeat( "\u{1F600}\u{65E5}\u{00E9}a", 200 ) ); // 800 characters, 2000 bytes.
+
+t( 'M0', 'No plugin code calls mbstring functions (comments excluded)', function () {
+	$hits = array();
+	$it   = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( TWDB_DIR . 'includes' ) );
+	$files = array( TWDB_DIR . 'tw-divi-builder.php', TWDB_DIR . 'uninstall.php' );
+	foreach ( $it as $f ) {
+		if ( '.php' === substr( $f, -4 ) ) { $files[] = (string) $f; }
+	}
+	foreach ( glob( TWDB_DIR . 'admin/*.php' ) as $f ) { $files[] = $f; }
+	foreach ( $files as $f ) {
+		$toks = token_get_all( file_get_contents( $f ) );
+		foreach ( $toks as $i => $tok ) {
+			if ( ! is_array( $tok ) || T_STRING !== $tok[0] || 0 !== strpos( $tok[1], 'mb_' ) ) {
+				continue; // Function names only (WordPress's MB_IN_BYTES constant is upper case).
+			}
+			for ( $j = $i + 1; isset( $toks[ $j ] ) && is_array( $toks[ $j ] ) && T_WHITESPACE === $toks[ $j ][0]; $j++ ) {}
+			if ( isset( $toks[ $j ] ) && '(' === $toks[ $j ] ) {
+				$hits[] = basename( $f ) . ':' . $tok[2] . ' ' . $tok[1];
+			}
+		}
+	}
+	eq( array(), $hits, 'mb_* calls' );
+	return 'mbstring extension ' . ( extension_loaded( 'mbstring' ) ? 'loaded' : 'NOT loaded' );
+} );
+
+t( 'M1', 'Connector key names: 60 characters, no split characters (class-twdb-keys.php)', function () {
+	wp_set_current_user( 1 );
+	$k   = TWDB_Keys::create( TWDB_T_MIX );
+	$all = TWDB_Keys::all();
+	$rec = $all[ $k['id'] ];
+	ok( utf8_ok( $rec['name'] ), 'valid UTF-8' );
+	eq( 60, TWDB_Text::length( $rec['name'] ), 'limit of 60 characters kept' );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 200, $st, 'key works' );
+	TWDB_Keys::revoke( $k['id'] );
+	list( $st ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 401, $st, 'revoked key refused' );
+} );
+
+t( 'M2', 'Audit log: actor 120, summary 300, target 80, long argument preview 60 characters (class-twdb-audit-log.php)', function () {
+	TWDB_Audit_Log::clear();
+	TWDB_Audit_Log::$actor = TWDB_T_MIX;
+	TWDB_Audit_Log::add( 'create_page', array( 'title' => TWDB_T_MIX, 'content' => TWDB_T_MIX ), true, TWDB_T_MIX );
+	TWDB_Audit_Log::$actor = '';
+	$log = TWDB_Audit_Log::all();
+	$e   = end( $log );
+	foreach ( array( 'actor' => 120, 'summary' => 300, 'target' => 80 ) as $f => $n ) {
+		ok( utf8_ok( $e[ $f ] ), $f . ' valid UTF-8' );
+		eq( $n, TWDB_Text::length( $e[ $f ] ), $f . ' limit' );
+	}
+	ok( utf8_ok( $e['args'] ) && TWDB_Text::length( $e['args'] ) <= 600, 'args JSON valid UTF-8, at most 600 characters' );
+	ok( false !== strpos( $e['args'], '... (2000 chars)' ), 'long argument shortened with its size: ' . substr( $e['args'], 0, 120 ) );
+} );
+
+t( 'M3', 'Backup titles: 180 characters, no split characters (class-twdb-backups.php)', function () {
+	wp_set_current_user( 1 );
+	$pid = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => TWDB_T_MIX, 'post_content' => 'x' ) );
+	$bid = TWDB_Backups::backup_post( $pid, 'test' );
+	$t   = get_post( $bid )->post_title;
+	ok( $bid > 0 && utf8_ok( $t ), 'backup created with a valid UTF-8 title' );
+	eq( 180, TWDB_Text::length( $t ), 'limit of 180 characters kept' );
+} );
+
+t( 'M4', 'OAuth client names from registration: 80 characters (class-twdb-oauth-clients.php)', function () {
+	list( $st, $d ) = register_client( 'https://client.example.com/cb', array( 'client_name' => TWDB_T_MIX ) );
+	eq( 201, $st, 'client registered' );
+	ok( utf8_ok( $d['client_name'] ), 'valid UTF-8' );
+	eq( 80, TWDB_Text::length( $d['client_name'] ), 'limit of 80 characters kept' );
+} );
+
+t( 'M5', 'Module labels in get_page_tree: 80 characters (class-twdb-tools-modules.php)', function () {
+	$k  = new_key();
+	$m  = divi_page( block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p>' . TWDB_T_MIX . '</p>' ) ) ) ) ) );
+	wp_set_current_user( 1 );
+	$id = wp_insert_post( wp_slash( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'm5', 'post_content' => $m ) ) );
+	list( , $env ) = tool( 'get_page_tree', array( 'id' => $id ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'tool ran' );
+	$labels = array();
+	array_walk_recursive( $env, function ( $v ) use ( &$labels ) {
+		if ( is_string( $v ) && 0 === strpos( $v, "\u{1F600}" ) ) { $labels[] = $v; }
+	} );
+	ok( 1 === count( $labels ), 'module text extracted' );
+	ok( utf8_ok( $labels[0] ), 'valid UTF-8' );
+	eq( 80, TWDB_Text::length( $labels[0] ), 'limit of 80 characters kept' );
+} );
+
+t( 'M6', 'Diagnostics run without errors; details at most 500 characters (class-twdb-diagnostics.php)', function () {
+	wp_set_current_user( 1 );
+	$rows = TWDB_Diagnostics::run();
+	ok( count( $rows ) > 3, count( $rows ) . ' checks' );
+	foreach ( $rows as $r ) {
+		ok( utf8_ok( $r['detail'] ) && TWDB_Text::length( $r['detail'] ) <= 500, 'detail of ' . $r['name'] );
+		ok( 'fail' !== $r['status'] || false !== stripos( $r['name'] . $r['detail'], 'divi' ), 'no unexpected failure: ' . $r['name'] . ' ' . $r['detail'] );
+	}
+	$long = new ReflectionMethod( 'TWDB_Diagnostics', 'run' );
+	ok( $long->isStatic(), 'entry point' );
+} );
+
+t( 'M7', 'MCP tool execution end to end with multibyte content', function () {
+	$k = new_key();
+	list( , $env ) = tool( 'create_page', array( 'title' => "\u{65E5}\u{672C} \u{1F600} Grüße", 'content' => divi_page( block_json( 'divi/text', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p>' . TWDB_T_MIX . '</p>' ) ) ) ) ) ) ), bearer( $k['key'] ) );
+	ok( empty( $env['isError'] ), 'created: ' . wp_json_encode( $env ) );
+	eq( "\u{65E5}\u{672C} \u{1F600} Grüße", get_post( $env['id'] )->post_title, 'title stored exactly' );
+	list( , $env2 ) = tool( 'get_page', array( 'id' => $env['id'] ), bearer( $k['key'] ) );
+	$mods = modules_of( $env2['content'] );
+	eq( '<p>' . TWDB_T_MIX . '</p>', $mods[0]['attrs']['content']['innerContent']['desktop']['value'], 'content read back intact' );
+	list( , $env3 ) = tool( 'get_divi_reference', array( 'topic' => 'rules', 'max_chars' => 1000 ), bearer( $k['key'] ) );
+	ok( is_int( $env3['next_offset'] ) && $env3['next_offset'] > 0 && $env3['next_offset'] <= 1000, 'reference paging advances' );
+	$log = TWDB_Audit_Log::all();
+	ok( ! empty( $log ), 'activity recorded' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

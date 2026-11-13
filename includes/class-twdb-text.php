@@ -1,7 +1,11 @@
 <?php
 /**
- * UTF-8 safe byte-offset / byte-length truncation that needs neither mbstring nor intl.
+ * UTF-8 text helpers that need neither mbstring nor intl:
+ *  - substr() / length(): CHARACTER offsets and lengths (a drop-in for mb_substr( $s, $start, $length, 'UTF-8' )
+ *    and mb_strlen() on valid UTF-8), for limiting names, labels and log entries;
+ *  - cut() / range(): BYTE offsets and lengths, for paging large documents by byte offset.
  *
+ * The byte helpers work as follows.
  * Offsets and lengths are counted in bytes of the original string (so pagination by byte offset is exact),
  * but a returned piece never starts or ends inside a character:
  *  - a start offset that falls inside a multibyte character moves FORWARD to the next character, so a chunk
@@ -158,6 +162,104 @@ class TWDB_Text {
 			return '';
 		}
 		return self::valid_only( substr( $text, $from, $to - $from ) );
+	}
+
+	/**
+	 * Smallest byte budget that always makes progress on valid UTF-8: the longest UTF-8 character is 4 bytes.
+	 * With a budget of at least this many bytes, range() always returns to > from while from < strlen( $text ),
+	 * so a pager that continues at "to" ends after at most strlen( $text ) steps and never skips or splits a
+	 * character. With a smaller budget, a character longer than the budget yields an empty range (to === from):
+	 * nothing is split or skipped, but the caller must not loop on it (see next_offset()).
+	 */
+	const MIN_PAGE_BYTES = 4;
+
+	/**
+	 * Where the next page starts, or null when the text is finished or no progress is possible (the budget is
+	 * smaller than the next character). Callers that loop on this value cannot loop forever.
+	 *
+	 * @param string $text  Text.
+	 * @param int    $start Requested byte offset.
+	 * @param int    $bytes Maximum bytes per page.
+	 * @return int|null
+	 */
+	public static function next_offset( $text, $start, $bytes ) {
+		$len          = strlen( (string) $text );
+		list( , $to ) = self::range( $text, $start, $bytes );
+		return ( $to < $len && $to > max( 0, (int) $start ) ) ? $to : null;
+	}
+
+	/**
+	 * Number of characters (valid UTF-8 sequences; each invalid byte counts as one), like mb_strlen( $s, 'UTF-8' )
+	 * on valid input.
+	 *
+	 * @param string $text Text.
+	 * @return int
+	 */
+	public static function length( $text ) {
+		$text = (string) $text;
+		$len  = strlen( $text );
+		if ( '' === $text || 1 !== preg_match( '/[\x80-\xFF]/', $text ) ) {
+			return $len; // ASCII: one byte per character.
+		}
+		$n = 0;
+		for ( $i = 0; $i < $len; ++$n ) {
+			$i += max( 1, self::char_length( $text, $i, $len ) );
+		}
+		return $n;
+	}
+
+	/**
+	 * Character-based substring, the UTF-8 equivalent of mb_substr( $text, $start, $length, 'UTF-8' ) without
+	 * mbstring. Offsets and lengths count characters, never bytes, so a multibyte character is never split.
+	 * Negative $start counts from the end, negative $length leaves that many characters off the end, and null
+	 * $length means "to the end", as in mb_substr(). Each invalid UTF-8 byte counts as one character but is
+	 * left out of the result, which is therefore always valid UTF-8.
+	 *
+	 * @param string   $text   Text.
+	 * @param int      $start  Character offset.
+	 * @param int|null $length Number of characters, or null for the rest.
+	 * @return string
+	 */
+	public static function substr( $text, $start, $length = null ) {
+		$text  = (string) $text;
+		$start = (int) $start;
+		$len   = strlen( $text );
+		if ( '' === $text ) {
+			return '';
+		}
+		$ascii = 1 !== preg_match( '/[\x80-\xFF]/', $text );
+		if ( $ascii ) {
+			$out = null === $length ? substr( $text, $start ) : substr( $text, $start, (int) $length );
+			return false === $out ? '' : (string) $out; // PHP 7.4 substr() returns false when out of range.
+		}
+		$needs_total = $start < 0 || ( null !== $length && (int) $length < 0 );
+		$total       = $needs_total ? self::length( $text ) : 0;
+		if ( $start < 0 ) {
+			$start = max( 0, $total + $start );
+		}
+		if ( null === $length ) {
+			$stop = PHP_INT_MAX;
+		} elseif ( (int) $length < 0 ) {
+			$stop = $total + (int) $length;
+		} else {
+			$stop = $start + (int) $length;
+		}
+		if ( $stop <= $start ) {
+			return '';
+		}
+		// Walk characters once: find the byte where character $start begins and where character $stop begins.
+		$from = -1;
+		$i    = 0;
+		for ( $c = 0; $i < $len && $c < $stop; ++$c ) {
+			if ( $c === $start ) {
+				$from = $i;
+			}
+			$i += max( 1, self::char_length( $text, $i, $len ) );
+		}
+		if ( $from < 0 ) {
+			return ''; // $start is at or beyond the end.
+		}
+		return self::valid_only( substr( $text, $from, $i - $from ) );
 	}
 
 	/**

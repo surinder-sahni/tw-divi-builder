@@ -58,7 +58,7 @@ class TWDB_Backups {
 			array(
 				'post_type'   => self::POST_TYPE,
 				'post_status' => 'private',
-				'post_title'  => sanitize_text_field( mb_substr( $label, 0, 180 ) ),
+				'post_title'  => sanitize_text_field( TWDB_Text::substr( $label, 0, 180 ) ),
 				'post_parent' => 'post' === $kind ? (int) $object : 0,
 			),
 			true

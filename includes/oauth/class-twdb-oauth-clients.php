@@ -77,7 +77,7 @@ class TWDB_OAuth_Clients {
 	 * @return string
 	 */
 	private static function clean_name( $name, $fallback ) {
-		$name = mb_substr( trim( sanitize_text_field( is_scalar( $name ) ? (string) $name : '' ) ), 0, 80 );
+		$name = TWDB_Text::substr( trim( sanitize_text_field( is_scalar( $name ) ? (string) $name : '' ) ), 0, 80 );
 		return '' === $name ? $fallback : $name;
 	}
 

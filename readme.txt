@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.4
+Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,10 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a trademark 
 
 == Changelog ==
 
+= 1.4.5 =
+* Fix: the plugin no longer calls mbstring functions. Names, labels and log entries are shortened by characters with a built-in UTF-8 helper, so multibyte text is never split, with or without mbstring.
+* Fix: reference paging always finishes, even with very small page sizes.
+
 = 1.4.4 =
 * Fix: long reference documents and pages are cut on whole UTF-8 characters; paging never skips or repeats text, and an offset inside a character starts at the next one. No mbstring needed.
 * Security: existing code is kept only where it already was; the AI cannot copy or duplicate it, and a final check refuses any save that would add executable code. Titles and excerpts are cleaned too.
@@ -113,6 +117,9 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a trademark 
 Earlier versions: CHANGELOG.md.
 
 == Upgrade Notice ==
+
+= 1.4.5 =
+Works the same with or without the PHP mbstring extension. No settings change.
 
 = 1.4.4 =
 UTF-8 safe paging, stricter protection against copied or duplicated code, and an upgrade fix for network sub-sites. Settings and keys are kept.

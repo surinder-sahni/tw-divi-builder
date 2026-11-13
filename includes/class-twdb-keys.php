@@ -61,7 +61,7 @@ class TWDB_Keys {
 		if ( count( $keys ) >= self::MAX ) {
 			return new WP_Error( 'twdb_too_many_keys', 'This site already has the maximum number of keys. Revoke one first.' );
 		}
-		$name = trim( mb_substr( sanitize_text_field( (string) $name ), 0, 60 ) );
+		$name = trim( TWDB_Text::substr( sanitize_text_field( (string) $name ), 0, 60 ) );
 		if ( '' === $name ) {
 			$name = 'Connector key';
 		}

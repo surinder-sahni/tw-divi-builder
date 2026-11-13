@@ -3,7 +3,7 @@
  * Plugin Name:       Tech Webers MCP Builder for Divi 5
  * Plugin URI:        https://www.techwebers.com/
  * Description:       Lets AI clients build and edit Divi 5 websites through a secure MCP server: pages, design system, Theme Builder, menus and media.
- * Version:           1.4.4
+ * Version:           1.4.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Deepak Juneja
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TWDB_VERSION', '1.4.4' );
+define( 'TWDB_VERSION', '1.4.5' );
 define( 'TWDB_FILE', __FILE__ );
 define( 'TWDB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TWDB_URL', plugin_dir_url( __FILE__ ) );

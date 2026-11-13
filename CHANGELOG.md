@@ -2,6 +2,12 @@
 
 All notable changes to Tech Webers MCP Builder for Divi 5.
 
+## 1.4.5
+
+* Fix (mbstring): the 10 `mb_substr()` calls in connector keys, the activity log, restore points, OAuth client registration, the module tree and diagnostics now use `TWDB_Text::substr()`, a character-based UTF-8 helper that needs no PHP extension. Limits are unchanged (key names 60, activity actor 120, summary 300, target 80, argument preview 60 and arguments 600, restore point titles 180, client names 80, module labels 80, diagnostic details 500 characters). Results equal `mb_substr( ..., 'UTF-8' )` on valid UTF-8, including negative offsets and lengths; invalid bytes count as one character and are left out of the result. Before, these calls relied on WordPress's own `mb_substr()` fallback when mbstring was missing. New `TWDB_Text::length()`.
+* Fix (paging): new `TWDB_Text::next_offset()` returns null instead of an offset that would not advance, and get_divi_reference uses it, so a client that pages on `next_offset` always finishes. `TWDB_Text::MIN_PAGE_BYTES` (4) documents the smallest byte budget that always makes progress without splitting or skipping a character; the reference tool's minimum page size stays at 1000.
+* Developers: more standalone UTF-8 tests (character and byte truncation, small budgets, termination, mbstring comparison) and WordPress regression tests for every former `mb_substr()` call site, run with the mbstring extension unloaded.
+
 ## 1.4.4
 
 * Fix (UTF-8): `TWDB_Text::cut()` never returns part of a character. A start offset inside a multibyte character now moves forward to the next character (it used to move back and repeat text from the previous page), the byte budget is never exceeded, invalid UTF-8 bytes are dropped from the output, and the result no longer depends on mbstring. The new `TWDB_Text::range()` gives the exact byte range, and get_divi_reference returns `next_offset` from it so consecutive pages tile the text exactly. `max_chars` and `offset` are clamped to their documented ranges.

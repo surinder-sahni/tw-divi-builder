@@ -178,15 +178,17 @@ class TWDB_Tools_Reference {
 
 		$total = strlen( $text );
 		// UTF-8 safe even without mbstring. The next page starts exactly where this one ended, so pages never
-		// overlap or skip text; an offset inside a character starts at the next whole character.
-		list( , $next ) = TWDB_Text::range( $text, $offset, $max );
-		$chunk          = TWDB_Text::cut( $text, $offset, $max );
+		// overlap or skip text; an offset inside a character starts at the next whole character. max_chars is
+		// at least 1000 bytes (far above TWDB_Text::MIN_PAGE_BYTES), and next_offset() returns null rather than
+		// an offset that would not advance, so a client paging on next_offset always finishes.
+		$next  = TWDB_Text::next_offset( $text, $offset, $max );
+		$chunk = TWDB_Text::cut( $text, $offset, $max );
 		return array(
 			'topic'       => $topic,
 			'search'      => $search,
 			'total_chars' => $total,
 			'offset'      => $offset,
-			'next_offset' => $next < $total ? $next : null,
+			'next_offset' => $next,
 			'content'     => '' === $chunk ? '(no matching content)' : $chunk,
 			'license'     => 'MIT License (see reference/LICENSE-reference-docs.txt)',
 		);

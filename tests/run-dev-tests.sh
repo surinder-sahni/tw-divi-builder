@@ -11,6 +11,8 @@
 #   WP_CLI="php /path/to/wp-cli.phar --allow-root"
 #   PHPCS=/path/to/vendor/bin/phpcs              PHPCS with WordPress Coding Standards
 #   TWDB_PHP_MATRIX="7.4 8.0 8.1 8.2 8.4"         run the security suite in php:<v>-cli Docker images
+#   TWDB_NOMB_INI_DIR=/path/conf.d-without-mbstring  PHP_INI_SCAN_DIR with every extension except mbstring
+#                                                (where mbstring is a shared module); runs the tests without it
 set -u
 cd "$(dirname "$0")/.."
 PLUGIN="$(pwd)"
@@ -23,9 +25,17 @@ run "PHP syntax (php -l)" bash -c 'for f in $(find . -name "*.php" -not -path ".
 
 run "UTF-8 text unit tests (standalone)" php tests/unit/text-test.php
 run "UTF-8 text unit tests without mbstring" bash -c 'php -d disable_functions=mb_strcut,mb_substr,mb_strlen,mb_check_encoding tests/unit/text-test.php 2>&1 | grep -v "has been disabled"; exit ${PIPESTATUS[0]}'
+if [ -n "${TWDB_NOMB_INI_DIR:-}" ]; then
+  run "UTF-8 text unit tests, mbstring extension not loaded" env PHP_INI_SCAN_DIR="$TWDB_NOMB_INI_DIR" php tests/unit/text-test.php
+fi
 
 if [ -n "${TWDB_WP_LOAD:-}" ]; then
   run "Security suite (PHP $(php -r 'echo PHP_VERSION;'))" php -d error_reporting=-1 tests/security/run-security-tests.php
+  if [ -n "${TWDB_NOMB_INI_DIR:-}" ]; then
+    run "Security suite, mbstring extension not loaded" env PHP_INI_SCAN_DIR="$TWDB_NOMB_INI_DIR" php -d error_reporting=-1 tests/security/run-security-tests.php
+  else
+    skip "Security suite without the mbstring extension" "TWDB_NOMB_INI_DIR not set"
+  fi
   run "No-mbstring paths" bash -c 'php -d disable_functions=mb_strcut,mb_substr,mb_strlen,mb_check_encoding tests/dev/no-mbstring-test.php 2>&1 | grep -v "has been disabled"; exit ${PIPESTATUS[0]}'
   if [ "$(id -u)" = "0" ]; then
     run "SSRF / DNS rebinding (cURL transport)" php tests/dev/ssrf-transport-test.php
