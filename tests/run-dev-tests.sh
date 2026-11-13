@@ -36,6 +36,7 @@ if [ -n "${TWDB_WP_LOAD:-}" ]; then
   else
     skip "Security suite without the mbstring extension" "TWDB_NOMB_INI_DIR not set"
   fi
+  run "Divi WooCommerce modules (markup, policy, tools)" php -d error_reporting=-1 tests/dev/woocommerce-test.php
   run "No-mbstring paths" bash -c 'php -d disable_functions=mb_strcut,mb_substr,mb_strlen,mb_check_encoding tests/dev/no-mbstring-test.php 2>&1 | grep -v "has been disabled"; exit ${PIPESTATUS[0]}'
   if [ "$(id -u)" = "0" ]; then
     run "SSRF / DNS rebinding (cURL transport)" php tests/dev/ssrf-transport-test.php
