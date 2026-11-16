@@ -105,10 +105,11 @@ class TWDB_Tools {
 	public static function availability( $tool ) {
 		$settings = TWDB_Settings::get();
 		if ( ! in_array( $tool['group'], (array) $settings['groups'], true ) ) {
-			return 'The "' . $tool['group'] . '" tool group is disabled in Settings > TW Divi Builder.';
+			/* translators: %s: tool group name. */
+			return sprintf( __( 'The "%s" tool group is disabled in Settings > AI Site Builder.', 'tw-divi-builder' ), $tool['group'] );
 		}
 		if ( $tool['write'] && ! empty( $settings['read_only'] ) ) {
-			return 'Read-only mode is on in Settings > TW Divi Builder, so tools that change the site are disabled.';
+			return __( 'Read-only mode is on in Settings > AI Site Builder, so tools that change the site are disabled.', 'tw-divi-builder' );
 		}
 		return true;
 	}

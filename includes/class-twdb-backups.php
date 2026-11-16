@@ -28,7 +28,7 @@ class TWDB_Backups {
 		register_post_type(
 			self::POST_TYPE,
 			array(
-				'label'               => 'TW Divi Backups',
+				'label'               => 'AI Site Builder Backups',
 				'public'              => false,
 				'show_ui'             => false,
 				'show_in_rest'        => false,

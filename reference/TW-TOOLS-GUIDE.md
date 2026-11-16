@@ -1,4 +1,4 @@
-# Tech Webers MCP Builder for Divi 5 - tools guide for AI clients
+# AI Site Builder for Divi 5 - tools guide for AI clients
 
 This plugin exposes MCP tools that write Divi 5 content directly into WordPress.
 The other reference topics teach the markup; this page maps their

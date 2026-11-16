@@ -133,6 +133,9 @@ class TWDB_Audit_Log {
 	 * @return string
 	 */
 	private static function ip() {
+		if ( ! TWDB_Settings::value( 'log_ip' ) ) {
+			return ''; // Switched off under Access settings.
+		}
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 	}

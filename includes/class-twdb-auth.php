@@ -49,7 +49,7 @@ class TWDB_Auth {
 		$path_key   = isset( $url_params['key'] ) ? (string) $url_params['key'] : '';
 		if ( '' !== $path_key ) {
 			if ( empty( $settings['allow_path_key'] ) ) {
-				return new WP_Error( 'twdb_path_key_disabled', __( 'Keys inside the connector address are switched off in Settings > TW Divi Builder > Access settings.', 'tw-divi-builder' ), array( 'status' => 403 ) );
+				return new WP_Error( 'twdb_path_key_disabled', __( 'Keys inside the connector address are switched off in Settings > AI Site Builder > Access settings.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 			}
 			// 403 and not 401: a wrong key is a key problem, and a 401 would send the client hunting for a sign-in.
 			return self::authenticate_key( $path_key, 'url_key', 403 );
@@ -67,7 +67,7 @@ class TWDB_Auth {
 			}
 			$user_id = TWDB_Settings::acting_user_id();
 			if ( ! $user_id ) {
-				return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > TW Divi Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
+				return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 			}
 			wp_set_current_user( $user_id );
 			TWDB_Audit_Log::$via   = 'oauth';
@@ -109,7 +109,7 @@ class TWDB_Auth {
 			return new WP_Error( 'twdb_invalid_basic', __( 'Invalid username or Application Password.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 		}
 
-		return new WP_Error( 'twdb_auth_required', __( 'Authentication required. Sign in with WordPress (OAuth), or send a connector key as "Authorization: Bearer <key>", "X-TW-Divi-Key", or inside the address (.../mcp/<key>). Create keys in WP Admin > Settings > TW Divi Builder.', 'tw-divi-builder' ), array( 'status' => 401 ) );
+		return new WP_Error( 'twdb_auth_required', __( 'Authentication required. Sign in with WordPress (OAuth), or send a connector key as "Authorization: Bearer <key>", "X-TW-Divi-Key", or inside the address (.../mcp/<key>). Create keys in WP Admin > Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 	}
 
 	/**
@@ -132,7 +132,7 @@ class TWDB_Auth {
 		}
 		$user_id = TWDB_Settings::acting_user_id();
 		if ( ! $user_id ) {
-			return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > TW Divi Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
+			return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 		}
 		// A key is as strong as the administrator who created it: on a network, a key made by a site
 		// administrator must not act as a Super Admin (same rule as OAuth approvals).

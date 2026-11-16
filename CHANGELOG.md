@@ -1,6 +1,15 @@
 # Changelog
 
-All notable changes to Tech Webers MCP Builder for Divi 5.
+All notable changes to AI Site Builder for Divi 5 (formerly "Tech Webers MCP Builder for Divi 5").
+
+## 1.4.7
+
+* Rename: the plugin is now called **AI Site Builder for Divi 5** (formerly "Tech Webers MCP Builder for Divi 5") in the plugin header, admin menu (Settings > AI Site Builder), settings page, OAuth approval page, MCP server info and instructions, error messages, readme and documentation. The folder, text domain (`tw-divi-builder`), option names and the connector address (`/wp-json/tw-divi/v1/mcp`) are unchanged, so existing connections, keys and settings keep working.
+* Tools: `set_global_colors`, `delete_global_color`, `set_global_variables`, `upsert_preset`, `delete_preset`, `save_library_layout`, `create_or_update_template` and `render_page` were tested end to end on Divi 5.17.0 (create, update, read back, delete) and are no longer labelled beta. `set_seo` stays beta until it is tested with Yoast SEO or Rank Math.
+* Privacy: new Access setting "Record IP addresses" (on by default, as before) to keep IP addresses out of the History log, and a suggested privacy-policy text in Settings > Privacy.
+* Settings: help text for the Tool groups setting (every setting now has help text).
+* i18n: the tool-group and read-only messages are translatable.
+* Developers: `DISTRIBUTION.md` documents the WordPress.org (free) and Elegant Themes Marketplace (paid) channels, the shared folder name and the slug request.
 
 ## 1.4.6
 

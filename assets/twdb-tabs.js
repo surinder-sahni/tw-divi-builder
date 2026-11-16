@@ -1,5 +1,5 @@
 /*
- * Tech Webers MCP Builder for Divi 5 - custom tabs (buttons + rows).
+ * AI Site Builder for Divi 5 - custom tabs (buttons + rows).
  * Markup contract (classes only, set through each module's CSS class field):
  *   wrapper  : .twdb-tabs                      (a section or group that holds the buttons and the panels)
  *   buttons  : .twdb-tab-btn .twdb-tab-KEY     (e.g. a divi/button with link "#")

@@ -1,6 +1,6 @@
 # Security
 
-Tech Webers MCP Builder for Divi 5 lets AI clients change a WordPress site, so it is built to give them no
+AI Site Builder for Divi 5 lets AI clients change a WordPress site, so it is built to give them no
 more power than the WordPress user they act as, and no ability to add executable code.
 
 ## Reporting a vulnerability
@@ -9,7 +9,7 @@ Please report security issues privately to Tech Webers through https://www.techw
 not in public forums. Include the plugin version, steps to reproduce and the impact. We aim to reply within
 7 days.
 
-## Security model (version 1.4.6)
+## Security model (version 1.4.7)
 
 - **Authentication:** Sign in with WordPress (OAuth 2.1, PKCE S256 only, administrator approval, rotating
   refresh tokens with reuse detection), connector keys (shown once, stored as HMAC-SHA256, revocable one by

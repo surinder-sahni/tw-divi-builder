@@ -43,7 +43,7 @@ $twdb_fmt      = get_option( 'date_format' ) . ' ' . get_option( 'time_format' )
 $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 ?>
 <div class="wrap twdb-wrap" id="twdb-settings" data-method="<?php echo esc_attr( ( $oauth_on && ! $new ) ? 'oauth' : 'key' ); ?>" data-force-key="<?php echo esc_attr( ( ! $oauth_on || $new ) ? '1' : '0' ); ?>" data-copied="<?php echo esc_attr__( 'Copied', 'tw-divi-builder' ); ?>">
-	<h1><?php esc_html_e( 'Tech Webers MCP Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
+	<h1><?php esc_html_e( 'AI Site Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
 	<p><?php esc_html_e( 'Connect Claude, ChatGPT, Codex, Gemini, DeepSeek Harness or any MCP app so it can build and edit this Divi 5 site.', 'tw-divi-builder' ); ?></p>
 
 	<?php if ( $msg && isset( $twdb_messages[ $msg ] ) ) : ?>
@@ -254,6 +254,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 						<?php foreach ( TWDB_Tools::groups() as $twdb_gkey => $twdb_glabel ) : ?>
 							<label class="twdb-block-label"><input type="checkbox" name="groups[]" value="<?php echo esc_attr( $twdb_gkey ); ?>" <?php checked( in_array( $twdb_gkey, (array) $settings['groups'], true ) ); ?> /> <?php echo esc_html( $twdb_glabel ); ?></label>
 						<?php endforeach; ?>
+						<p class="description"><?php esc_html_e( 'Untick a group to hide its tools from every connected app, for example Menus or Media if the AI should never touch them.', 'tw-divi-builder' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -263,6 +264,10 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="allow_app_passwords" value="1" <?php checked( ! empty( $settings['allow_app_passwords'] ) ); ?> /> <?php esc_html_e( 'Also accept WordPress Application Passwords (Basic auth). Requests then run as that user.', 'tw-divi-builder' ); ?></label></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Record IP addresses', 'tw-divi-builder' ); ?></th>
+					<td><label><input type="checkbox" name="log_ip" value="1" <?php checked( ! isset( $settings['log_ip'] ) || ! empty( $settings['log_ip'] ) ); ?> /> <?php esc_html_e( 'Store the IP address of each AI request in the History tab (the last 300 entries are kept). Turn off if you prefer not to keep IP addresses; existing entries are kept until you clear the history.', 'tw-divi-builder' ); ?></label></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Key in URL query (not recommended)', 'tw-divi-builder' ); ?></th>

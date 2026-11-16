@@ -1,4 +1,4 @@
-/* Tech Webers MCP Builder for Divi 5 - settings screen: app / sign-in method pickers, copy buttons, confirmations. */
+/* AI Site Builder for Divi 5 - settings screen: app / sign-in method pickers, copy buttons, confirmations. */
 (function () {
 	'use strict';
 	// Ask before destructive actions (buttons with data-twdb-confirm="Question?").

@@ -223,7 +223,7 @@ class TWDB_Tools_Pages {
 				'group'        => 'pages',
 				'title'        => 'Render page',
 				'description'  => 'Renders a page so you can verify the output. mode "content" (default) runs the_content server-side and returns the module HTML; mode "full" fetches the real front-end page over HTTP (theme header/footer, Divi CSS) - drafts use a signed preview link. Also returns the URL and a 1-hour preview link the user can open without logging in.',
-				'beta'         => true,
+				'beta'         => false,
 				'input_schema' => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),

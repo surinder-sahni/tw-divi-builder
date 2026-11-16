@@ -81,7 +81,7 @@ class TWDB_OAuth_Consent {
 		$p       = self::params( $is_post );
 
 		if ( ! TWDB_OAuth::enabled() ) {
-			self::stop( __( 'Sign in with WordPress is turned off', 'tw-divi-builder' ), __( 'An administrator can turn it on under Settings > TW Divi Builder > Access settings.', 'tw-divi-builder' ) );
+			self::stop( __( 'Sign in with WordPress is turned off', 'tw-divi-builder' ), __( 'An administrator can turn it on under Settings > AI Site Builder > Access settings.', 'tw-divi-builder' ) );
 		}
 
 		// 1. Who is signed in.
@@ -95,7 +95,7 @@ class TWDB_OAuth_Consent {
 		}
 		$acting = TWDB_Settings::acting_user_id();
 		if ( ! $acting ) {
-			self::stop( __( 'Choose who the AI acts as first', 'tw-divi-builder' ), __( 'Pick a user under Settings > TW Divi Builder > Access settings > "AI acts as user", then connect again.', 'tw-divi-builder' ) );
+			self::stop( __( 'Choose who the AI acts as first', 'tw-divi-builder' ), __( 'Pick a user under Settings > AI Site Builder > Access settings > "AI acts as user", then connect again.', 'tw-divi-builder' ) );
 		}
 		if ( ! TWDB_Settings::may_delegate( $me->ID, $acting ) ) {
 			self::stop( __( 'You cannot approve this connection', 'tw-divi-builder' ), __( 'The AI is set to act as a network Super Admin, which your account is not. Ask a Super Admin, or choose a different "AI acts as user".', 'tw-divi-builder' ) );
@@ -226,7 +226,7 @@ class TWDB_OAuth_Consent {
 		$html = '<main class="box">'
 			. '<p class="eyebrow">' . esc_html( $site ) . '</p>'
 			. '<h1>' . sprintf( /* translators: %s: app name */ esc_html__( 'Connect %s?', 'tw-divi-builder' ), '<strong>' . esc_html( (string) $client['name'] ) . '</strong>' ) . '</h1>'
-			. '<p>' . esc_html__( 'This AI app will be able to use the site builder tools. You can end the connection at any time under Settings > TW Divi Builder > Connected people.', 'tw-divi-builder' ) . '</p>'
+			. '<p>' . esc_html__( 'This AI app will be able to use the site builder tools. You can end the connection at any time under Settings > AI Site Builder > Connected people.', 'tw-divi-builder' ) . '</p>'
 			. '<dl>' . $facts . '</dl>'
 			. ( $on_device ? '<p class="warn">' . esc_html__( 'Allow only if you started this connection yourself from an app running on this computer.', 'tw-divi-builder' ) . '</p>' : '' )
 			. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
@@ -289,7 +289,7 @@ class TWDB_OAuth_Consent {
 		$styles = (string) ob_get_clean();
 
 		$page = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-			. '<title>' . esc_html( $title . ' - Tech Webers MCP Builder for Divi 5' ) . '</title>'
+			. '<title>' . esc_html( $title . ' - AI Site Builder for Divi 5' ) . '</title>'
 			. $styles . '</head><body>' . $html . '</body></html>';
 		echo $page; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from esc_html / esc_attr / esc_url parts, wp_nonce_field() and wp_print_styles().
 

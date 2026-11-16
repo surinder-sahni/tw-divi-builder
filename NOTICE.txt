@@ -1,4 +1,4 @@
-Tech Webers MCP Builder for Divi 5
+AI Site Builder for Divi 5
 ==================================
 
 Copyright (c) 2026 Deepak Juneja, Tech Webers - https://www.techwebers.com/

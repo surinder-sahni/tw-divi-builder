@@ -56,7 +56,7 @@ class TWDB_Tools_Theme_Builder {
 				'description'  => 'Creates or updates a Divi Theme Builder template and its header/body/footer layouts. default=true targets the Default Website Template (reused if it exists). Otherwise give use_on conditions such as "singular:post_type:post:all", "singular:post_type:page:id:42", "archive:taxonomy:category:all", "homepage", "404", "search". Body with enabled true and no layout uses the page\'s own content. Layout markup is validated and backed up before overwrite. Pages using template "blank" ignore Theme Builder headers/footers.',
 				'divi'         => true,
 				'write'        => true,
-				'beta'         => true,
+				'beta'         => false,
 				'capability'   => 'edit_theme_options',
 				'input_schema' => array(
 					'type'       => 'object',

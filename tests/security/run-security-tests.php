@@ -1,6 +1,6 @@
 <?php
 /**
- * Security regression tests for Tech Webers Divi 5 MCP Builder.
+ * Security regression tests for AI Site Builder for Divi 5.
  *
  * Runs against a disposable local WordPress install - NEVER against a production site: it creates users,
  * pages, keys and connections and changes plugin settings.
@@ -301,7 +301,7 @@ if ( ! post_type_exists( 'et_header_layout' ) ) {
 }
 $PNG = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' );
 
-echo "Tech Webers Divi 5 MCP Builder - security tests\n";
+echo "AI Site Builder for Divi 5 - security tests\n";
 echo 'WordPress ' . get_bloginfo( 'version' ) . ', PHP ' . PHP_VERSION . ', plugin ' . TWDB_VERSION . "\n\n";
 
 /* ================================================================== 1. Unauthenticated */
@@ -1608,6 +1608,22 @@ t( 'R2', 'Messages sent to users and AI clients are translatable', function () {
 	ok( 0 === strpos( $d['error']['message'], '[T] ' ), 'authentication error translated: ' . $d['error']['message'] );
 	ok( 0 === strpos( $v['errors'][0], '[T] ' ), 'validator message translated' );
 	ok( isset( $notes[0] ) && 0 === strpos( $notes[0], '[T] ' ), 'code policy notice translated' );
+} );
+
+t( 'R3', 'History records IP addresses only while "Record IP addresses" is on; the new name is used', function () {
+	TWDB_Audit_Log::clear();
+	TWDB_Audit_Log::add( 'site_info', array(), true, 'with ip' );
+	set_setting( 'log_ip', false );
+	TWDB_Audit_Log::add( 'site_info', array(), true, 'without ip' );
+	$log = TWDB_Audit_Log::all();
+	eq( $_SERVER['REMOTE_ADDR'], $log[0]['ip'], 'IP stored by default' );
+	eq( '', $log[1]['ip'], 'IP left out when switched off' );
+	$data = get_plugin_data( TWDB_FILE, false, false );
+	eq( 'AI Site Builder for Divi 5', $data['Name'], 'plugin name' );
+	eq( 'tw-divi-builder', $data['TextDomain'], 'text domain unchanged' );
+	$m = new ReflectionMethod( 'TWDB_MCP_Server', 'instructions' );
+	$m->setAccessible( true );
+	ok( false !== strpos( $m->invoke( null ), 'AI Site Builder for Divi 5' ), 'AI instructions use the new name' );
 } );
 
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */

@@ -1,4 +1,4 @@
-# Tech Webers MCP Builder for Divi 5
+# AI Site Builder for Divi 5
 
 A WordPress plugin that turns a Divi 5 site into an **MCP server**. AI clients such as Claude, ChatGPT, Codex, Gemini CLI, Cursor and Grok Bot can then build and edit the site: pages, global colors and variables, presets, Theme Builder templates, library Components, CSS, menus, media and SEO.
 
@@ -10,7 +10,7 @@ A WordPress plugin that turns a Divi 5 site into an **MCP server**. AI clients s
 ## Install
 
 1. Plugins > Add New > Upload Plugin > `tw-divi-builder.zip` > Activate.
-2. Settings > TW Divi Builder > **Access settings**: pick the acting user, then optionally turn on read-only mode or turn tool groups off.
+2. Settings > AI Site Builder > **Access settings**: pick the acting user, then optionally turn on read-only mode or turn tool groups off.
 3. **Connection** tab: pick your AI and how it signs in, then follow the steps shown.
    - *Sign in with WordPress*: paste the address, press Connect, sign in as an administrator, press Allow.
    - *Connector key*: create a key and send it in the `Authorization: Bearer` header. A key inside the address is accepted only after you turn on "Keys inside the connector address" (off on new installations: such addresses can end up in server and proxy logs).

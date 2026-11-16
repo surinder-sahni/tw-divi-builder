@@ -1,4 +1,4 @@
-Tech Webers MCP Builder for Divi 5
+AI Site Builder for Divi 5
 Copyright (C) 2026 Deepak Juneja, Tech Webers (https://www.techwebers.com/)
 
 This program is free software; you can redistribute it and/or modify it under the terms of the GNU General

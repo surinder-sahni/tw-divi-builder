@@ -1,10 +1,10 @@
-=== Tech Webers MCP Builder for Divi 5 ===
+=== AI Site Builder for Divi 5 ===
 Contributors: deepak-juneja
 Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Connect AI clients to WordPress and build, edit, and manage Divi 5 websites thro
 
 == Description ==
 
-Tech Webers MCP Builder for Divi 5 adds a secure MCP (Model Context Protocol) server to WordPress at `https://your-site.com/wp-json/tw-divi/v1/mcp`.
+AI Site Builder for Divi 5 adds a secure MCP (Model Context Protocol) server to WordPress at `https://your-site.com/wp-json/tw-divi/v1/mcp`.
 
 AI clients (Claude, ChatGPT, Codex, Gemini CLI, Cursor and other MCP clients) sign in with WordPress (OAuth) or a connector key and get 36 tools:
 
@@ -43,7 +43,7 @@ Tools marked BETA write Divi data not yet checked on every Divi 5 release; check
 == Installation ==
 
 1. Upload and activate the plugin (Plugins > Add New > Upload Plugin).
-2. Go to Settings > TW Divi Builder > Access settings and choose the acting user: an administrator for full access, or an editor for content only.
+2. Go to Settings > AI Site Builder > Access settings and choose the acting user: an administrator for full access, or an editor for content only.
 3. On the Connection tab, pick your AI app and follow the steps shown.
    * **Sign in with WordPress (recommended):** paste the address into the app, press Connect, sign in as an administrator and press Allow.
    * **Connector key:** create a key and send it in the `Authorization: Bearer` header. Example for apps that read a config file:
@@ -88,6 +88,12 @@ No telemetry and no requests on its own. Outbound requests happen only when an a
 
 Nothing from your site is sent beyond what an HTTP request carries (your server address and a user agent naming this plugin).
 
+= What does the plugin store about people? =
+A History of the last 300 AI changes: time, acting user, app or key name, tool, target and the request's IP address. Turn off "Record IP addresses" under Access settings to leave IPs out. A suggested privacy-policy text is added under Settings > Privacy.
+
+= How do I report a security issue? =
+Privately through the contact form at https://www.techwebers.com/ - see SECURITY.md.
+
 = What happens on uninstall? =
 Settings, key hashes, connections, history, restore points and the plugin's own CSS are removed, on every site of a network. Pages, menus, media and Divi data stay.
 
@@ -98,6 +104,11 @@ Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
 Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a registered trademark of Elegant Themes, Inc. This website is not affiliated with nor endorsed by Elegant Themes.
 
 == Changelog ==
+
+= 1.4.7 =
+* Renamed to AI Site Builder for Divi 5 (formerly Tech Webers MCP Builder for Divi 5). Connections, keys and settings are kept.
+* Design-system, preset, library, Theme Builder and render tools tested on Divi 5.17 and no longer marked beta.
+* New setting to stop recording IP addresses in the History log; suggested privacy-policy text.
 
 = 1.4.6 =
 * Security: every REST route now authenticates in its permission_callback; responses are unchanged.
@@ -114,21 +125,15 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a registered
 * Security: existing code is kept only where it already was; the AI cannot copy or duplicate it, and a final check refuses any save that would add executable code. Titles and excerpts are cleaned too.
 * Fix: sites upgrading from 1.4.2 or earlier without saved settings (for example network sub-sites) keep keys inside the connector address working.
 
-= 1.4.3 =
-* Security / WordPress.org: AI clients can no longer add executable code. Scripts, iframes, embeds, event handlers, executable URLs and script-like CSS are removed on the server in every tool that saves content or design data; unchanged existing content is kept. The 1.4.2 "Allow the AI to add scripts and embeds" setting is removed.
-* Security: keys inside the connector address are off by default on new installations (existing sites keep their setting), with a log-exposure warning.
-* Security: downloads are pinned to the checked address on both HTTP transports; HTTPS without cURL, proxied downloads and unpinned responses are refused.
-* WordPress.org: shorter description and readme; history moved to CHANGELOG.md.
-
 Earlier versions: CHANGELOG.md.
 
 == Upgrade Notice ==
+
+= 1.4.7 =
+New name: AI Site Builder for Divi 5. Nothing to reconfigure; existing connections keep working.
 
 = 1.4.6 =
 Review-readiness release: stricter REST permission checks, translatable messages, no inline admin code. No settings change.
 
 = 1.4.5 =
 Works the same with or without the PHP mbstring extension. No settings change.
-
-= 1.4.4 =
-UTF-8 safe paging, stricter protection against copied or duplicated code, and an upgrade fix for network sub-sites. Settings and keys are kept.

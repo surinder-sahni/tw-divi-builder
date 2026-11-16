@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Development test runner for Tech Webers MCP Builder for Divi 5. Not shipped in the release zip.
+# Development test runner for AI Site Builder for Divi 5. Not shipped in the release zip.
 #
 # Runs against DISPOSABLE local WordPress installs only. Steps whose prerequisites are missing are skipped
 # and reported as SKIPPED; nothing is reported as passed unless it ran.

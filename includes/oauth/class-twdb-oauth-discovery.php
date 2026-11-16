@@ -100,7 +100,7 @@ class TWDB_OAuth_Discovery {
 			'authorization_servers'    => array( self::issuer() ),
 			'scopes_supported'         => array( TWDB_OAuth::SCOPE ),
 			'bearer_methods_supported' => array( 'header' ),
-			'resource_name'            => 'Tech Webers MCP Builder for Divi 5 - ' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'resource_name'            => 'AI Site Builder for Divi 5 - ' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 		);
 	}
 

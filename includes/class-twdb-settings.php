@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings storage and the Settings > TW Divi Builder admin page.
+ * Settings storage and the Settings > AI Site Builder admin page.
  *
  * @package TW_Divi_Builder
  */
@@ -31,6 +31,7 @@ class TWDB_Settings {
 			'allow_path_key'      => false, // Keys in URLs can end up in server and proxy logs; opt-in only (1.4.3).
 			'allow_oauth'         => true,
 			'helpers'             => true,
+			'log_ip'              => true, // IP addresses in the History log (can be switched off; 1.4.7).
 		);
 	}
 
@@ -146,7 +147,7 @@ class TWDB_Settings {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Admin pages: Settings > TW Divi Builder, in four tabs.
+	 * Admin pages: Settings > AI Site Builder, in four tabs.
 	 * ---------------------------------------------------------------- */
 
 	/**
@@ -197,6 +198,19 @@ class TWDB_Settings {
 		add_action( 'admin_post_twdb_clear_log', array( __CLASS__, 'handle_clear_log' ) );
 		add_action( 'admin_post_twdb_selftest', array( __CLASS__, 'handle_selftest' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TWDB_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( 'admin_init', array( __CLASS__, 'privacy_policy' ) );
+	}
+
+	/**
+	 * Suggested text for the site's privacy policy (Settings > Privacy > Policy Guide).
+	 */
+	public static function privacy_policy() {
+		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+			return;
+		}
+		$text = '<p>' . esc_html__( 'This site uses AI Site Builder for Divi 5 so that AI apps approved by an administrator can edit the site. The plugin keeps a history of the last 300 changes made by those apps: the time, the WordPress user the app acted as, the app or key name, the tool used, the page or item changed and, unless an administrator switched it off, the IP address of the request. The history is stored in this site\'s database, is visible only to administrators, and is removed when the history is cleared or the plugin is deleted.', 'tw-divi-builder' ) . '</p>'
+			. '<p>' . esc_html__( 'The plugin does not send visitor data anywhere. It only contacts other servers when an administrator-approved app asks it to import a media file from a web address, or to read an app\'s public sign-in description during "Sign in with WordPress".', 'tw-divi-builder' ) . '</p>';
+		wp_add_privacy_policy_content( 'AI Site Builder for Divi 5', wp_kses_post( $text ) );
 	}
 
 	/**
@@ -228,8 +242,8 @@ class TWDB_Settings {
 	 */
 	public static function menu() {
 		add_options_page(
-			__( 'TW Divi Builder', 'tw-divi-builder' ),
-			__( 'TW Divi Builder', 'tw-divi-builder' ),
+			__( 'AI Site Builder', 'tw-divi-builder' ),
+			__( 'AI Site Builder', 'tw-divi-builder' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' )
@@ -278,6 +292,7 @@ class TWDB_Settings {
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
 		$settings['helpers']             = ! empty( $_POST['helpers'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
+		$settings['log_ip']              = ! empty( $_POST['log_ip'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
 		$groups             = isset( $_POST['groups'] ) && is_array( $_POST['groups'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['groups'] ) ) : array();
@@ -450,7 +465,7 @@ class TWDB_Settings {
 				'sub'   => 'claude.ai & Desktop',
 				'oauth' => array(
 					__( 'In Claude open <b>Customize &rarr; Connectors</b> (older versions: <b>Settings &rarr; Connectors</b>) and choose <b>Add custom connector</b>. On a Team or Enterprise plan an Owner adds it first under Organization settings &rarr; Connectors.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Give it a name (for example <i>Tech Webers Divi</i>) and paste %s as the address. <b>Leave the OAuth client ID and secret fields empty</b>: Claude registers itself with this site.', 'tw-divi-builder' ), $o ),
+					sprintf( /* translators: %s: address */ __( 'Give it a name (for example <i>AI Site Builder</i>) and paste %s as the address. <b>Leave the OAuth client ID and secret fields empty</b>: Claude registers itself with this site.', 'tw-divi-builder' ), $o ),
 					__( 'Press <b>Add</b>, then <b>Connect</b>.', 'tw-divi-builder' ) . ' ' . $allow,
 					__( 'In a chat, use the <b>+</b> button &rarr; <b>Connectors</b>, switch it on, and ask Claude to build something.', 'tw-divi-builder' ),
 				),

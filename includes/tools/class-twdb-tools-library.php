@@ -53,7 +53,7 @@ class TWDB_Tools_Library {
 				'description'  => 'Creates or updates a Divi Library item from placeholder-wrapped markup. layout_type layout|section|row|module; global=true makes it a Divi 5 Component (shared everywhere it is used). For modules give module_type (e.g. divi/blurb). Updating an existing item saves a restore point first.',
 				'divi'         => true,
 				'write'        => true,
-				'beta'         => true,
+				'beta'         => false,
 				'capability'   => 'edit_theme_options',
 				'input_schema' => array(
 					'type'       => 'object',
