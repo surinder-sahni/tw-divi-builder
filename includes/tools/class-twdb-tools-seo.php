@@ -91,7 +91,7 @@ class TWDB_Tools_SEO {
 	private static function provider() {
 		$p = TWDB_Tools_Site::seo_plugin();
 		if ( '' === $p ) {
-			throw new TWDB_Tool_Error( 'no_seo_plugin', 'Neither Yoast SEO nor Rank Math is active on this site.' );
+			throw new TWDB_Tool_Error( 'no_seo_plugin', __( 'Neither Yoast SEO nor Rank Math is active on this site.', 'tw-divi-builder' ) );
 		}
 		return $p;
 	}
@@ -174,11 +174,11 @@ class TWDB_Tools_SEO {
 			$changed[] = 'noindex';
 		}
 		if ( ! $changed ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Pass at least one of title, description, focus_keyword, canonical, noindex.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Pass at least one of title, description, focus_keyword, canonical, noindex.', 'tw-divi-builder' ) );
 		}
 		clean_post_cache( $post->ID );
 		return array(
-			'message' => sprintf( 'Updated %s SEO for #%d (%s).', 'yoast' === $provider ? 'Yoast' : 'Rank Math', $post->ID, implode( ', ', $changed ) ),
+			'message' => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Updated %1$s SEO for #%2$d (%3$s).', 'tw-divi-builder' ), 'yoast' === $provider ? 'Yoast' : 'Rank Math', $post->ID, implode( ', ', $changed ) ),
 			'before'  => $before,
 			'after'   => self::read( $provider, $post->ID ),
 			'note'    => 'yoast' === $provider ? 'Yoast may show the new values in its admin/indexables only after the page is next saved in WordPress; the front-end meta reads the stored values.' : '',

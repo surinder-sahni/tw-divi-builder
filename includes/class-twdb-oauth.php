@@ -49,7 +49,6 @@ class TWDB_OAuth {
 		add_action( 'admin_post_nopriv_' . self::ACTION_AUTHORIZE, array( 'TWDB_OAuth_Consent', 'handle_logged_out' ) );
 		add_action( 'admin_post_' . self::ACTION_AUTHORIZE, array( 'TWDB_OAuth_Consent', 'handle' ) );
 		add_action( 'admin_post_' . self::ACTION_REVOKE, array( __CLASS__, 'handle_revoke' ) );
-		add_action( 'init', array( 'TWDB_OAuth_Repository', 'upgrade' ) );
 	}
 
 	/**

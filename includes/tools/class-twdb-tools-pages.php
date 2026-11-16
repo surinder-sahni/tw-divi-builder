@@ -223,7 +223,7 @@ class TWDB_Tools_Pages {
 				'group'        => 'pages',
 				'title'        => 'Render page',
 				'description'  => 'Renders a page so you can verify the output. mode "content" (default) runs the_content server-side and returns the module HTML; mode "full" fetches the real front-end page over HTTP (theme header/footer, Divi CSS) - drafts use a signed preview link. Also returns the URL and a 1-hour preview link the user can open without logging in.',
-				'beta'         => true,
+				'beta'         => false,
 				'input_schema' => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
@@ -261,10 +261,10 @@ class TWDB_Tools_Pages {
 	public static function load( $id, $for_write = false ) {
 		$post = get_post( (int) $id );
 		if ( ! $post || ! in_array( $post->post_type, self::allowed_types(), true ) ) {
-			throw new TWDB_Tool_Error( 'not_found', sprintf( 'No page/post with ID %d.', (int) $id ) );
+			throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'No page/post with ID %d.', 'tw-divi-builder' ), (int) $id ) );
 		}
 		if ( ! current_user_can( $for_write ? 'edit_post' : 'read_post', $post->ID ) ) {
-			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot ' . ( $for_write ? 'edit' : 'read' ) . ' this item.' );
+			throw new TWDB_Tool_Error( 'forbidden', $for_write ? __( 'The acting user cannot edit this item.', 'tw-divi-builder' ) : __( 'The acting user cannot read this item.', 'tw-divi-builder' ) );
 		}
 		if ( $for_write ) {
 			self::check_type_cap( $post->post_type );
@@ -281,7 +281,7 @@ class TWDB_Tools_Pages {
 	 */
 	public static function check_type_cap( $post_type ) {
 		if ( in_array( $post_type, array( 'et_header_layout', 'et_body_layout', 'et_footer_layout', 'et_template', 'et_theme_builder' ), true ) && ! current_user_can( 'edit_theme_options' ) ) {
-			throw new TWDB_Tool_Error( 'forbidden', 'Theme Builder layouts apply to the whole site; the acting user needs the edit_theme_options capability to change them.' );
+			throw new TWDB_Tool_Error( 'forbidden', __( 'Theme Builder layouts apply to the whole site; the acting user needs the edit_theme_options capability to change them.', 'tw-divi-builder' ) );
 		}
 	}
 
@@ -299,14 +299,14 @@ class TWDB_Tools_Pages {
 			return;
 		}
 		if ( $self_id && $parent_id === (int) $self_id ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'A page cannot be its own parent.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'A page cannot be its own parent.', 'tw-divi-builder' ) );
 		}
 		$parent = get_post( $parent_id );
 		if ( ! $parent || $parent->post_type !== $type || ! current_user_can( 'read_post', $parent_id ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Parent must be an existing ' . $type . '.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: %s: post type. */ __( 'Parent must be an existing %s.', 'tw-divi-builder' ), $type ) );
 		}
 		if ( $self_id && in_array( (int) $self_id, array_map( 'intval', get_post_ancestors( $parent ) ), true ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'That parent is a descendant of this page.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'That parent is a descendant of this page.', 'tw-divi-builder' ) );
 		}
 	}
 
@@ -410,18 +410,21 @@ class TWDB_Tools_Pages {
 	 *
 	 * @param string $content Content.
 	 * @param array  $args    Args (auto_wrap, allow_non_divi).
+	 * @param string $old     Content currently stored for this post ('' when creating).
 	 * @return array [content, validation]
 	 * @throws TWDB_Tool_Error On invalid markup.
 	 */
-	public static function prepare_content( $content, $args ) {
+	public static function prepare_content( $content, $args, $old = '' ) {
 		$non_divi = ! empty( $args['allow_non_divi'] );
 		if ( ! $non_divi && ! empty( $args['auto_wrap'] ) ) {
 			$content = TWDB_Markup::ensure_wrapper( $content );
 		}
 		$v = TWDB_Markup::validate( $content, ! $non_divi );
 		if ( ! $v['valid'] ) {
-			throw new TWDB_Tool_Error( 'invalid_markup', 'Markup failed validation; nothing was saved. Fix the errors and retry (get_divi_reference topic "rules").', $v );
+			throw new TWDB_Tool_Error( 'invalid_markup', __( 'Markup failed validation; nothing was saved. Fix the errors and retry (get_divi_reference topic "rules").', 'tw-divi-builder' ), $v );
 		}
+		// No executable code from the AI; unchanged existing values are kept as they are.
+		$content = TWDB_Code_Policy::clean_markup( $content, $old );
 		return array( $content, $v );
 	}
 
@@ -434,10 +437,13 @@ class TWDB_Tools_Pages {
 	 */
 	private static function kses_warning( $id, $intended ) {
 		$saved = (string) get_post_field( 'post_content', $id, 'raw' );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$intended = TWDB_Markup::canonical( $intended ); // Saved in canonical form before filtering.
+		}
 		if ( trim( $saved ) !== trim( $intended ) ) {
 			return current_user_can( 'unfiltered_html' )
 				? 'Saved content differs from what was sent (a plugin filtered it). Check get_page.'
-				: 'WordPress filtered the saved content because the acting user lacks unfiltered_html (scripts/iframes/some attributes removed). Use an Administrator as the acting user.';
+				: 'WordPress filtered the saved content because the acting user lacks unfiltered_html (some tags and attributes removed). Divi structure was kept.';
 		}
 		return null;
 	}
@@ -452,7 +458,7 @@ class TWDB_Tools_Pages {
 	private static function check_status_cap( $post_type, $status ) {
 		$pto = get_post_type_object( $post_type );
 		if ( in_array( $status, array( 'publish', 'private', 'future' ), true ) && $pto && ! current_user_can( $pto->cap->publish_posts ) ) {
-			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot publish ' . $post_type . 's. Use status "draft" or "pending".' );
+			throw new TWDB_Tool_Error( 'forbidden', sprintf( /* translators: %s: post type. */ __( 'The acting user cannot publish items of type %s. Use status "draft" or "pending".', 'tw-divi-builder' ), $post_type ) );
 		}
 	}
 
@@ -545,11 +551,11 @@ class TWDB_Tools_Pages {
 				$found   = $by_path ? array( $by_path ) : array();
 			}
 			if ( ! $found ) {
-				throw new TWDB_Tool_Error( 'not_found', 'No ' . $type . ' with that slug.' );
+				throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %s: post type. */ __( 'No %s with that slug.', 'tw-divi-builder' ), $type ) );
 			}
 			$post = self::load( $found[0]->ID );
 		} else {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Provide id or slug.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Provide id or slug.', 'tw-divi-builder' ) );
 		}
 
 		$out         = self::summary( $post );
@@ -566,7 +572,7 @@ class TWDB_Tools_Pages {
 			$content                  = (string) $post->post_content;
 			$out['content_length']    = strlen( $content );
 			$out['content_truncated'] = strlen( $content ) > $max;
-			$out['content']           = $out['content_truncated'] ? mb_strcut( $content, 0, $max, 'UTF-8' ) : $content;
+			$out['content']           = $out['content_truncated'] ? TWDB_Text::cut( $content, 0, $max ) : $content;
 		}
 		return $out;
 	}
@@ -594,7 +600,7 @@ class TWDB_Tools_Pages {
 		self::check_type_cap( $type );
 		$pto = get_post_type_object( $type );
 		if ( ! $pto || ! current_user_can( $pto->cap->create_posts ) ) {
-			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot create ' . $type . 's.' );
+			throw new TWDB_Tool_Error( 'forbidden', sprintf( /* translators: %s: post type. */ __( 'The acting user cannot create items of type %s.', 'tw-divi-builder' ), $type ) );
 		}
 		$status = isset( $args['status'] ) ? $args['status'] : 'draft';
 		self::check_status_cap( $type, $status );
@@ -614,7 +620,7 @@ class TWDB_Tools_Pages {
 
 		$postarr = array(
 			'post_type'    => $type,
-			'post_title'   => $args['title'],
+			'post_title'   => TWDB_Code_Policy::clean_text( $args['title'] ),
 			'post_content' => $content,
 			'post_status'  => $status,
 			'post_author'  => get_current_user_id(),
@@ -626,7 +632,7 @@ class TWDB_Tools_Pages {
 			$postarr['post_parent'] = (int) $args['parent'];
 		}
 		if ( isset( $args['excerpt'] ) ) {
-			$postarr['post_excerpt'] = $args['excerpt'];
+			$postarr['post_excerpt'] = TWDB_Code_Policy::clean_text( $args['excerpt'] );
 		}
 		if ( isset( $args['menu_order'] ) ) {
 			$postarr['menu_order'] = (int) $args['menu_order'];
@@ -649,15 +655,15 @@ class TWDB_Tools_Pages {
 		}
 		$ds = TWDB_Divi::status();
 		if ( ! $ds['active'] && ! $non_divi ) {
-			$warnings[] = 'Divi is not active on this site, so the page will not render as a Divi layout until Divi 5 is activated.';
+			$warnings[] = __( 'Divi is not active on this site, so the page will not render as a Divi layout until Divi 5 is activated.', 'tw-divi-builder' );
 		} elseif ( ! $ds['is_divi5'] && ! $non_divi ) {
-			$warnings[] = sprintf( 'This site runs %s %s, not Divi 5, so Divi 5 block markup will not render correctly.', $ds['product'], $ds['version'] );
+			$warnings[] = sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'This site runs %1$s %2$s, not Divi 5, so Divi 5 block markup will not render correctly.', 'tw-divi-builder' ), $ds['product'], $ds['version'] );
 		}
 		$post = get_post( $id );
 		return array_merge(
 			self::summary( $post ),
 			array(
-				'message'     => sprintf( 'Created %s #%d "%s" (%s).', $type, $id, $post->post_title, $post->post_status ),
+				'message'     => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Created %1$s #%2$d "%3$s" (%4$s).', 'tw-divi-builder' ), $type, $id, $post->post_title, $post->post_status ),
 				'builder_url' => self::builder_url( $id ),
 				'preview_url' => TWDB_Frontend::preview_url( $id ),
 				'warnings'    => $warnings,
@@ -682,7 +688,7 @@ class TWDB_Tools_Pages {
 		$has_content = isset( $args['content'] ) && '' !== $args['content'];
 		$has_find    = isset( $args['find'] ) && '' !== $args['find'];
 		if ( $has_content && $has_find ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Use either content or find/replace_with, not both.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Use either content or find/replace_with, not both.', 'tw-divi-builder' ) );
 		}
 
 		if ( $has_content ) {
@@ -693,10 +699,10 @@ class TWDB_Tools_Pages {
 				$snippet = trim( (string) $args['content'] );
 				$v_snip  = TWDB_Markup::validate( $snippet, false );
 				if ( ! $v_snip['valid'] ) {
-					throw new TWDB_Tool_Error( 'invalid_markup', 'The snippet failed validation; nothing was saved.', $v_snip );
+					throw new TWDB_Tool_Error( 'invalid_markup', __( 'The snippet failed validation; nothing was saved.', 'tw-divi-builder' ), $v_snip );
 				}
 				if ( 0 === strpos( $snippet, TWDB_Markup::PLACEHOLDER_OPEN ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'With content_mode append/prepend, send sections only (no divi/placeholder wrapper).' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', __( 'With content_mode append/prepend, send sections only (no divi/placeholder wrapper).', 'tw-divi-builder' ) );
 				}
 				$current = trim( (string) $post->post_content );
 				if ( '' === $current ) {
@@ -705,7 +711,7 @@ class TWDB_Tools_Pages {
 				$open  = TWDB_Markup::PLACEHOLDER_OPEN;
 				$close = TWDB_Markup::PLACEHOLDER_CLOSE;
 				if ( 0 !== strpos( $current, $open ) || substr( $current, -strlen( $close ) ) !== $close ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'The current content is not wrapped in divi/placeholder, so append/prepend is not possible. Use content_mode "replace".' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', __( 'The current content is not wrapped in divi/placeholder, so append/prepend is not possible. Use content_mode "replace".', 'tw-divi-builder' ) );
 				}
 				$inner   = trim( substr( $current, strlen( $open ), -strlen( $close ) ) );
 				$inner   = 'append' === $mode ? trim( $inner . "\n" . $snippet ) : trim( $snippet . "\n" . $inner );
@@ -716,10 +722,10 @@ class TWDB_Tools_Pages {
 			$current = (string) $post->post_content;
 			$count   = substr_count( $current, $args['find'] );
 			if ( 0 === $count ) {
-				throw new TWDB_Tool_Error( 'not_found', 'The "find" text does not occur in the current content. Call get_page and copy the exact text.' );
+				throw new TWDB_Tool_Error( 'not_found', __( 'The "find" text does not occur in the current content. Call get_page and copy the exact text.', 'tw-divi-builder' ) );
 			}
 			if ( $count > 1 && empty( $args['replace_all'] ) ) {
-				throw new TWDB_Tool_Error( 'ambiguous', sprintf( '"find" occurs %d times. Make it more specific or set replace_all true.', $count ) );
+				throw new TWDB_Tool_Error( 'ambiguous', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '"find" occurs %d times. Make it more specific or set replace_all true.', 'tw-divi-builder' ), $count ) );
 			}
 			$with      = isset( $args['replace_with'] ) ? (string) $args['replace_with'] : '';
 			$content   = str_replace( $args['find'], $with, $current );
@@ -727,11 +733,11 @@ class TWDB_Tools_Pages {
 		}
 
 		if ( null !== $content ) {
-			list( $content, $v )     = self::prepare_content( $content, $args );
+			list( $content, $v )     = self::prepare_content( $content, $args, (string) $post->post_content );
 			$postarr['post_content'] = $content;
 		}
 		if ( isset( $args['title'] ) && '' !== $args['title'] ) {
-			$postarr['post_title'] = $args['title'];
+			$postarr['post_title'] = TWDB_Code_Policy::clean_text( $args['title'], $post->post_title );
 			$changed[]             = 'title';
 		}
 		if ( isset( $args['status'] ) ) {
@@ -749,7 +755,7 @@ class TWDB_Tools_Pages {
 			$changed[]              = 'parent';
 		}
 		if ( isset( $args['excerpt'] ) ) {
-			$postarr['post_excerpt'] = $args['excerpt'];
+			$postarr['post_excerpt'] = TWDB_Code_Policy::clean_text( $args['excerpt'], $post->post_excerpt );
 			$changed[]               = 'excerpt';
 		}
 		if ( isset( $args['menu_order'] ) ) {
@@ -760,7 +766,7 @@ class TWDB_Tools_Pages {
 			$changed[] = 'template';
 		}
 		if ( ! $changed ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Nothing to update. Pass content, find/replace_with, title, status, slug, parent, template, excerpt or menu_order.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Nothing to update. Pass content, find/replace_with, title, status, slug, parent, template, excerpt or menu_order.', 'tw-divi-builder' ) );
 		}
 
 		$backup_id = TWDB_Backups::backup_post( $post->ID, 'before update_page: ' . implode( ', ', $changed ) );
@@ -790,7 +796,7 @@ class TWDB_Tools_Pages {
 		return array_merge(
 			self::summary( $fresh ),
 			array(
-				'message'     => sprintf( 'Updated %s #%d (%s). Restore point #%d.', $fresh->post_type, $fresh->ID, implode( ', ', $changed ), $backup_id ),
+				'message'     => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Updated %1$s #%2$d (%3$s). Restore point #%4$d.', 'tw-divi-builder' ), $fresh->post_type, $fresh->ID, implode( ', ', $changed ), $backup_id ),
 				'backup_id'   => $backup_id,
 				'builder_url' => self::builder_url( $fresh->ID ),
 				'preview_url' => TWDB_Frontend::preview_url( $fresh->ID ),
@@ -809,25 +815,25 @@ class TWDB_Tools_Pages {
 	public static function trash_page( $args ) {
 		$post = self::load( $args['id'], true );
 		if ( ! current_user_can( 'delete_post', $post->ID ) ) {
-			throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot delete this item.' );
+			throw new TWDB_Tool_Error( 'forbidden', __( 'The acting user cannot delete this item.', 'tw-divi-builder' ) );
 		}
 		if ( 'trash' === $post->post_status ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Already in the Trash.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Already in the Trash.', 'tw-divi-builder' ) );
 		}
 		$special = in_array( $post->ID, array( (int) get_option( 'page_on_front' ), (int) get_option( 'page_for_posts' ) ), true );
 		if ( $special && empty( $args['force'] ) ) {
-			throw new TWDB_Tool_Error( 'refused', 'This is the front page or posts page. Pass force true (after confirming with the user) to trash it.' );
+			throw new TWDB_Tool_Error( 'refused', __( 'This is the front page or posts page. Pass force true (after confirming with the user) to trash it.', 'tw-divi-builder' ) );
 		}
 		$backup_id = TWDB_Backups::backup_post( $post->ID, 'before trash_page' );
 		$r         = wp_trash_post( $post->ID );
 		if ( ! $r ) {
-			throw new TWDB_Tool_Error( 'save_failed', 'WordPress could not trash the item.' );
+			throw new TWDB_Tool_Error( 'save_failed', __( 'WordPress could not trash the item.', 'tw-divi-builder' ) );
 		}
 		return array(
 			'id'        => $post->ID,
 			'status'    => 'trash',
 			'backup_id' => $backup_id,
-			'message'   => sprintf( 'Trashed %s #%d "%s". Restore with restore_backup %d or from WP Admin > Trash.', $post->post_type, $post->ID, $post->post_title, $backup_id ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Trashed %1$s #%2$d "%3$s". Restore with restore_backup %4$d or from WP Admin > Trash.', 'tw-divi-builder' ), $post->post_type, $post->ID, $post->post_title, $backup_id ),
 		);
 	}
 
@@ -865,7 +871,7 @@ class TWDB_Tools_Pages {
 	public static function restore_backup( $args ) {
 		$b = TWDB_Backups::get( (int) $args['backup_id'] );
 		if ( ! $b || ( ! is_array( $b['payload'] ) && 'plugin_css' !== $b['kind'] ) ) {
-			throw new TWDB_Tool_Error( 'not_found', 'Backup not found or unreadable.' );
+			throw new TWDB_Tool_Error( 'not_found', __( 'Backup not found or unreadable.', 'tw-divi-builder' ) );
 		}
 		$payload = $b['payload'];
 		switch ( $b['kind'] ) {
@@ -873,10 +879,10 @@ class TWDB_Tools_Pages {
 				$post_id = (int) $b['object'];
 				$post    = get_post( $post_id );
 				if ( ! $post ) {
-					throw new TWDB_Tool_Error( 'not_found', 'The original post no longer exists (permanently deleted).' );
+					throw new TWDB_Tool_Error( 'not_found', __( 'The original post no longer exists (permanently deleted).', 'tw-divi-builder' ) );
 				}
 				if ( ! current_user_can( 'edit_post', $post_id ) ) {
-					throw new TWDB_Tool_Error( 'forbidden', 'The acting user cannot edit this item.' );
+					throw new TWDB_Tool_Error( 'forbidden', __( 'The acting user cannot edit this item.', 'tw-divi-builder' ) );
 				}
 				self::check_type_cap( $post->post_type );
 				$status = 'trash' === $payload['post_status'] ? 'draft' : (string) $payload['post_status'];
@@ -911,7 +917,7 @@ class TWDB_Tools_Pages {
 				}
 				TWDB_Divi::clear_cache( $post_id );
 				return array(
-					'message'            => sprintf( 'Restored %s #%d from backup #%d. Previous state saved as #%d.', $post->post_type, $post_id, $b['backup_id'], $pre ),
+					'message'            => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Restored %1$s #%2$d from backup #%3$d. Previous state saved as #%4$d.', 'tw-divi-builder' ), $post->post_type, $post_id, $b['backup_id'], $pre ),
 					'post'               => self::summary( get_post( $post_id ) ),
 					'pre_restore_backup' => $pre,
 				);
@@ -933,7 +939,7 @@ class TWDB_Tools_Pages {
 				}
 				TWDB_Divi::clear_cache();
 				return array(
-					'message'            => sprintf( 'Restored %s from backup #%d. Previous state saved as #%d.', $b['kind'], $b['backup_id'], $pre ),
+					'message'            => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Restored %1$s from backup #%2$d. Previous state saved as #%3$d.', 'tw-divi-builder' ), $b['kind'], $b['backup_id'], $pre ),
 					'pre_restore_backup' => $pre,
 				);
 
@@ -942,7 +948,7 @@ class TWDB_Tools_Pages {
 				$pre = TWDB_Backups::create( 'plugin_css', 'twdb_custom_css', (string) get_option( 'twdb_custom_css', '' ), 'Plugin custom CSS', 'before restore_backup #' . $b['backup_id'] );
 				update_option( 'twdb_custom_css', is_string( $payload ) ? $payload : '', false );
 				return array(
-					'message'            => sprintf( 'Restored plugin custom CSS from backup #%d. Previous state saved as #%d.', $b['backup_id'], $pre ),
+					'message'            => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Restored plugin custom CSS from backup #%1$d. Previous state saved as #%2$d.', 'tw-divi-builder' ), $b['backup_id'], $pre ),
 					'pre_restore_backup' => $pre,
 				);
 
@@ -964,11 +970,11 @@ class TWDB_Tools_Pages {
 					throw new TWDB_Tool_Error( 'save_failed', $r->get_error_message() );
 				}
 				return array(
-					'message'            => sprintf( 'Restored Additional CSS from backup #%d. Previous state saved as #%d.', $b['backup_id'], $pre ),
+					'message'            => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Restored Additional CSS from backup #%1$d. Previous state saved as #%2$d.', 'tw-divi-builder' ), $b['backup_id'], $pre ),
 					'pre_restore_backup' => $pre,
 				);
 		}
-		throw new TWDB_Tool_Error( 'invalid_arguments', 'Unsupported backup kind.' );
+		throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Unsupported backup kind.', 'tw-divi-builder' ) );
 	}
 
 	/**
@@ -988,6 +994,7 @@ class TWDB_Tools_Pages {
 
 		if ( 'full' === $mode ) {
 			$url = 'publish' === $post->post_status ? get_permalink( $post ) : $preview;
+			TWDB_Security::extend_time_limit( 60 );
 			$res = wp_remote_get(
 				$url,
 				array(
@@ -998,15 +1005,15 @@ class TWDB_Tools_Pages {
 				)
 			);
 			if ( is_wp_error( $res ) ) {
-				throw new TWDB_Tool_Error( 'render_failed', 'Loopback request to the page failed: ' . $res->get_error_message() . '. Try mode "content".' );
+				throw new TWDB_Tool_Error( 'render_failed', sprintf( /* translators: %s: error message. */ __( 'Loopback request to the page failed: %s. Try mode "content".', 'tw-divi-builder' ), $res->get_error_message() ) );
 			}
 			$status = (int) wp_remote_retrieve_response_code( $res );
 			$html   = (string) wp_remote_retrieve_body( $res );
 			if ( $status >= 400 ) {
-				$notes[] = 'The page returned HTTP ' . $status . '.';
+				$notes[] = sprintf( /* translators: %d: HTTP status code. */ __( 'The page returned HTTP %d.', 'tw-divi-builder' ), (int) $status );
 			}
 			if ( '' !== $html && ! preg_match( '/\b(page-id|postid)-' . $post->ID . '\b/', $html ) ) {
-				$notes[] = sprintf( 'Warning: the HTML returned does not look like #%d (no page-id-%d / postid-%d body class). The request may have been redirected or served from a page cache.', $post->ID, $post->ID, $post->ID );
+				$notes[] = sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Warning: the HTML returned does not look like #%1$d (no page-id-%2$d / postid-%3$d body class). The request may have been redirected or served from a page cache.', 'tw-divi-builder' ), $post->ID, $post->ID, $post->ID );
 			}
 			if ( empty( $args['include_head'] ) ) {
 				// Divi prints large inline CSS in <head>; keep only the body so truncation cannot hide the content.
@@ -1027,9 +1034,9 @@ class TWDB_Tools_Pages {
 				wp_reset_postdata();
 			}
 			if ( ! TWDB_Divi::available() ) {
-				$notes[] = 'Divi is not active, so Divi blocks are not rendered as Divi modules.';
+				$notes[] = __( 'Divi is not active, so Divi blocks are not rendered as Divi modules.', 'tw-divi-builder' );
 			} else {
-				$notes[] = 'Content mode renders module HTML without the theme or Divi stylesheets; use mode "full" to check the real page.';
+				$notes[] = __( 'Content mode renders module HTML without the theme or Divi stylesheets; use mode "full" to check the real page.', 'tw-divi-builder' );
 			}
 		}
 
@@ -1048,7 +1055,7 @@ class TWDB_Tools_Pages {
 			'http_status' => $status,
 			'html_length' => $len,
 			'truncated'   => $len > $max,
-			'html'        => $len > $max ? mb_strcut( $html, 0, $max, 'UTF-8' ) : $html,
+			'html'        => $len > $max ? TWDB_Text::cut( $html, 0, $max ) : $html,
 			'notes'       => $notes,
 		);
 	}

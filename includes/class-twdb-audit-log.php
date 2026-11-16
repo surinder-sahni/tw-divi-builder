@@ -48,12 +48,12 @@ class TWDB_Audit_Log {
 			'time'    => time(),
 			'user'    => get_current_user_id(),
 			'via'     => self::$via,
-			'actor'   => mb_substr( sanitize_text_field( self::$actor ), 0, 120 ),
+			'actor'   => TWDB_Text::substr( sanitize_text_field( self::$actor ), 0, 120 ),
 			'ip'      => self::ip(),
 			'tool'    => sanitize_text_field( $tool ),
 			'target'  => self::target( $args ),
 			'ok'      => (bool) $ok,
-			'summary' => mb_substr( sanitize_text_field( (string) $summary ), 0, 300 ),
+			'summary' => TWDB_Text::substr( sanitize_text_field( (string) $summary ), 0, 300 ),
 			'args'    => self::summarise_args( $args ),
 		);
 		if ( count( $log ) > self::MAX ) {
@@ -92,7 +92,7 @@ class TWDB_Audit_Log {
 		foreach ( array( 'title', 'slug', 'name', 'id', 'page_id', 'post_id', 'template_id', 'menu_id' ) as $k ) {
 			if ( isset( $args[ $k ] ) && is_scalar( $args[ $k ] ) && '' !== (string) $args[ $k ] ) {
 				$v = (string) $args[ $k ];
-				return mb_substr( sanitize_text_field( is_numeric( $v ) ? '#' . $v : $v ), 0, 80 );
+				return TWDB_Text::substr( sanitize_text_field( is_numeric( $v ) ? '#' . $v : $v ), 0, 80 );
 			}
 		}
 		return '';
@@ -119,12 +119,12 @@ class TWDB_Audit_Log {
 				return $out;
 			}
 			if ( is_string( $v ) && strlen( $v ) > 80 ) {
-				return mb_substr( $v, 0, 60 ) . '... (' . strlen( $v ) . ' chars)';
+				return TWDB_Text::substr( $v, 0, 60 ) . '... (' . strlen( $v ) . ' chars)';
 			}
 			return $v;
 		};
 		$json = wp_json_encode( $walk( $args ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-		return mb_substr( (string) $json, 0, 600 );
+		return TWDB_Text::substr( (string) $json, 0, 600 );
 	}
 
 	/**
@@ -133,6 +133,9 @@ class TWDB_Audit_Log {
 	 * @return string
 	 */
 	private static function ip() {
+		if ( ! TWDB_Settings::value( 'log_ip' ) ) {
+			return ''; // Switched off under Access settings.
+		}
 		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 		return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 	}

@@ -307,4 +307,4 @@ m('canvas-portal', {
 
 ---
 
-*DIVI5 WordPress Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
+*DIVI5 WordPress Skill — V0.7.3 | Builder Version 5.16.0 | AI Site Builder for Divi 5*

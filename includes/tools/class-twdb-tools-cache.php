@@ -105,16 +105,17 @@ class TWDB_Tools_Cache {
 		}
 		$divi = TWDB_Divi::clear_cache( $post_id );
 		$page = ( ! isset( $args['purge_page_cache'] ) || $args['purge_page_cache'] ) ? self::purge_page_caches( $post_id ) : array();
-		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+		// wp_cache_flush_group() and wp_cache_supports() exist from WordPress 6.1; the plugin supports 6.0.
+		if ( function_exists( 'wp_cache_flush_group' ) && function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
 			wp_cache_flush_group( 'posts' );
 		}
 		$notes = array();
 		if ( ! TWDB_Divi::available() ) {
-			$notes[] = 'Divi is not active, so only WordPress / page caches were cleared.';
+			$notes[] = __( 'Divi is not active, so only WordPress / page caches were cleared.', 'tw-divi-builder' );
 		}
 		$cleared = implode( ', ', array_merge( $divi, $page ) );
 		return array(
-			'message'     => sprintf( 'Cleared caches%s: %s.', $post_id ? ' for #' . $post_id : '', '' !== $cleared ? $cleared : 'nothing to clear' ),
+			'message'     => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Cleared caches%1$s: %2$s.', 'tw-divi-builder' ), $post_id ? ' for #' . $post_id : '', '' !== $cleared ? $cleared : 'nothing to clear' ),
 			'divi'        => $divi,
 			'page_caches' => $page,
 			'notes'       => $notes,

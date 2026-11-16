@@ -77,7 +77,7 @@ class TWDB_OAuth_Clients {
 	 * @return string
 	 */
 	private static function clean_name( $name, $fallback ) {
-		$name = mb_substr( trim( sanitize_text_field( is_scalar( $name ) ? (string) $name : '' ) ), 0, 80 );
+		$name = TWDB_Text::substr( trim( sanitize_text_field( is_scalar( $name ) ? (string) $name : '' ) ), 0, 80 );
 		return '' === $name ? $fallback : $name;
 	}
 
@@ -199,7 +199,7 @@ class TWDB_OAuth_Clients {
 	 */
 	public static function from_document( $id ) {
 		if ( ! self::is_document_url( $id ) ) {
-			return new WP_Error( 'invalid_client', 'The app identified itself with an address that is not a valid https metadata document.' );
+			return new WP_Error( 'invalid_client', __( 'The app identified itself with an address that is not a valid https metadata document.', 'tw-divi-builder' ) );
 		}
 		$cache_key = 'twdb_cimd_' . md5( $id );
 		$cached    = get_transient( $cache_key );
@@ -208,7 +208,7 @@ class TWDB_OAuth_Clients {
 		}
 		$host = (string) wp_parse_url( $id, PHP_URL_HOST );
 		if ( ! TWDB_Security::rate_ok( 'oauth_cimd', 30, HOUR_IN_SECONDS ) ) {
-			return new WP_Error( 'invalid_client', 'Too many app lookups from this address. Try again later.' );
+			return new WP_Error( 'invalid_client', __( 'Too many app lookups from this address. Try again later.', 'tw-divi-builder' ) );
 		}
 		$response = TWDB_Security::safe_get(
 			$id,
@@ -222,31 +222,31 @@ class TWDB_OAuth_Clients {
 			true
 		);
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error( 'invalid_client', sprintf( 'Could not read the app description at %1$s: %2$s', $host, $response->get_error_message() ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Could not read the app description at %1$s: %2$s', 'tw-divi-builder' ), $host, $response->get_error_message() ) );
 		}
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $status ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app description at %1$s answered HTTP %2$d (redirects are not followed).', $host, $status ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app description at %1$s answered HTTP %2$d (redirects are not followed).', 'tw-divi-builder' ), $host, $status ) );
 		}
 		$doc = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $doc ) ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app description at %s is not JSON.', $host ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app description at %s is not JSON.', 'tw-divi-builder' ), $host ) );
 		}
 		if ( ! isset( $doc['client_id'] ) || $id !== $doc['client_id'] ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app description at %s names a different client_id than its own address.', $host ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app description at %s names a different client_id than its own address.', 'tw-divi-builder' ), $host ) );
 		}
 		if ( isset( $doc['client_secret'] ) || isset( $doc['client_secret_expires_at'] ) ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app description at %s contains a client secret, which a public document must not.', $host ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app description at %s contains a client secret, which a public document must not.', 'tw-divi-builder' ), $host ) );
 		}
 		$methods = isset( $doc['token_endpoint_auth_methods_supported'] ) && is_array( $doc['token_endpoint_auth_methods_supported'] )
 			? array_map( 'strval', $doc['token_endpoint_auth_methods_supported'] )
 			: array( isset( $doc['token_endpoint_auth_method'] ) ? (string) $doc['token_endpoint_auth_method'] : 'none' );
 		if ( ! in_array( 'none', $methods, true ) ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app at %s does not support public-client sign-in ("none"), the only method this site accepts for such apps.', $host ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app at %s does not support public-client sign-in ("none"), the only method this site accepts for such apps.', 'tw-divi-builder' ), $host ) );
 		}
 		$redirects = self::clean_redirects( isset( $doc['redirect_uris'] ) ? $doc['redirect_uris'] : array() );
 		if ( ! $redirects ) {
-			return new WP_Error( 'invalid_client', sprintf( 'The app description at %s lists no acceptable return address.', $host ) );
+			return new WP_Error( 'invalid_client', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The app description at %s lists no acceptable return address.', 'tw-divi-builder' ), $host ) );
 		}
 		$client       = array(
 			'name'          => self::clean_name( isset( $doc['client_name'] ) ? $doc['client_name'] : '', $host ),

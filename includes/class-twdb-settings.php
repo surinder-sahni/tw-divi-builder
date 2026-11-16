@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings storage and the Settings > TW Divi Builder admin page.
+ * Settings storage and the Settings > AI Site Builder admin page.
  *
  * @package TW_Divi_Builder
  */
@@ -28,9 +28,10 @@ class TWDB_Settings {
 			'groups'              => array_keys( TWDB_Tools::groups() ),
 			'allow_app_passwords' => true,
 			'allow_url_key'       => false,
-			'allow_path_key'      => true,
+			'allow_path_key'      => false, // Keys in URLs can end up in server and proxy logs; opt-in only (1.4.3).
 			'allow_oauth'         => true,
 			'helpers'             => true,
+			'log_ip'              => true, // IP addresses in the History log (can be switched off; 1.4.7).
 		);
 	}
 
@@ -70,16 +71,23 @@ class TWDB_Settings {
 			// editor must never start acting as an administrator because that editor was deleted.
 			return get_userdata( $id ) ? $id : 0;
 		}
-		// Never configured (e.g. activated from WP-CLI): the first administrator, as before.
+		// Never configured (e.g. activated from WP-CLI, or a network-activated sub-site): the first
+		// administrator of this site. On a network a Super Admin is never picked implicitly: the site's own
+		// administrators could otherwise act with network-wide powers through the AI.
 		$admins = get_users(
 			array(
 				'role'    => 'administrator',
-				'number'  => 1,
+				'number'  => 20,
 				'orderby' => 'ID',
 				'fields'  => 'ID',
 			)
 		);
-		return $admins ? (int) $admins[0] : 0;
+		foreach ( (array) $admins as $admin_id ) {
+			if ( ! is_multisite() || ! is_super_admin( (int) $admin_id ) ) {
+				return (int) $admin_id;
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -139,7 +147,7 @@ class TWDB_Settings {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Admin pages: Settings > TW Divi Builder, in four tabs.
+	 * Admin pages: Settings > AI Site Builder, in four tabs.
 	 * ---------------------------------------------------------------- */
 
 	/**
@@ -182,6 +190,7 @@ class TWDB_Settings {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_post_twdb_save_settings', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_twdb_create_key', array( __CLASS__, 'handle_create_key' ) );
 		add_action( 'admin_post_twdb_revoke_key_id', array( __CLASS__, 'handle_revoke_key_id' ) );
@@ -189,6 +198,19 @@ class TWDB_Settings {
 		add_action( 'admin_post_twdb_clear_log', array( __CLASS__, 'handle_clear_log' ) );
 		add_action( 'admin_post_twdb_selftest', array( __CLASS__, 'handle_selftest' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TWDB_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( 'admin_init', array( __CLASS__, 'privacy_policy' ) );
+	}
+
+	/**
+	 * Suggested text for the site's privacy policy (Settings > Privacy > Policy Guide).
+	 */
+	public static function privacy_policy() {
+		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+			return;
+		}
+		$text = '<p>' . esc_html__( 'This site uses AI Site Builder for Divi 5 so that AI apps approved by an administrator can edit the site. The plugin keeps a history of the last 300 changes made by those apps: the time, the WordPress user the app acted as, the app or key name, the tool used, the page or item changed and, unless an administrator switched it off, the IP address of the request. The history is stored in this site\'s database, is visible only to administrators, and is removed when the history is cleared or the plugin is deleted.', 'tw-divi-builder' ) . '</p>'
+			. '<p>' . esc_html__( 'The plugin does not send visitor data anywhere. It only contacts other servers when an administrator-approved app asks it to import a media file from a web address, or to read an app\'s public sign-in description during "Sign in with WordPress".', 'tw-divi-builder' ) . '</p>';
+		wp_add_privacy_policy_content( 'AI Site Builder for Divi 5', wp_kses_post( $text ) );
 	}
 
 	/**
@@ -203,12 +225,25 @@ class TWDB_Settings {
 	}
 
 	/**
+	 * Settings-screen CSS and JS, loaded on that screen only.
+	 *
+	 * @param string $hook Current admin page hook.
+	 */
+	public static function assets( $hook ) {
+		if ( 'settings_page_' . self::PAGE_SLUG !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'twdb-admin', TWDB_URL . 'assets/twdb-admin.css', array(), TWDB_VERSION );
+		wp_enqueue_script( 'twdb-admin', TWDB_URL . 'assets/twdb-admin.js', array(), TWDB_VERSION, true );
+	}
+
+	/**
 	 * Register menu.
 	 */
 	public static function menu() {
 		add_options_page(
-			__( 'TW Divi Builder', 'tw-divi-builder' ),
-			__( 'TW Divi Builder', 'tw-divi-builder' ),
+			__( 'AI Site Builder', 'tw-divi-builder' ),
+			__( 'AI Site Builder', 'tw-divi-builder' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' )
@@ -257,12 +292,13 @@ class TWDB_Settings {
 		$settings['allow_path_key']      = ! empty( $_POST['allow_path_key'] );
 		$settings['helpers']             = ! empty( $_POST['helpers'] );
 		$settings['allow_oauth']         = ! empty( $_POST['allow_oauth'] );
+		$settings['log_ip']              = ! empty( $_POST['log_ip'] );
 
 		$valid_groups       = array_keys( TWDB_Tools::groups() );
 		$groups             = isset( $_POST['groups'] ) && is_array( $_POST['groups'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['groups'] ) ) : array();
 		$settings['groups'] = array_values( array_intersect( $valid_groups, $groups ) );
 
-		update_option( 'twdb_settings', $settings, false );
+		TWDB_Plugin::save_settings( $settings );
 		TWDB_Audit_Log::$via   = 'admin';
 		TWDB_Audit_Log::$actor = '';
 		TWDB_Audit_Log::add(
@@ -380,6 +416,8 @@ class TWDB_Settings {
 		$k = '<code>' . esc_html( $key_url ) . '</code>';
 		$r = esc_html( $raw_key );
 
+		$needs = ' <b>' . __( 'Needs "Keys inside the connector address" turned on under Access settings: read the warning there, and prefer Sign in with WordPress or a header when the app supports it.', 'tw-divi-builder' ) . '</b>';
+
 		$allow = __( 'A window opens on this site: sign in with an administrator account and press <b>Allow</b>.', 'tw-divi-builder' );
 
 		$json_oauth = wp_json_encode(
@@ -427,13 +465,13 @@ class TWDB_Settings {
 				'sub'   => 'claude.ai & Desktop',
 				'oauth' => array(
 					__( 'In Claude open <b>Customize &rarr; Connectors</b> (older versions: <b>Settings &rarr; Connectors</b>) and choose <b>Add custom connector</b>. On a Team or Enterprise plan an Owner adds it first under Organization settings &rarr; Connectors.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Give it a name (for example <i>Tech Webers Divi</i>) and paste %s as the address. <b>Leave the OAuth client ID and secret fields empty</b>: Claude registers itself with this site.', 'tw-divi-builder' ), $o ),
+					sprintf( /* translators: %s: address */ __( 'Give it a name (for example <i>AI Site Builder</i>) and paste %s as the address. <b>Leave the OAuth client ID and secret fields empty</b>: Claude registers itself with this site.', 'tw-divi-builder' ), $o ),
 					__( 'Press <b>Add</b>, then <b>Connect</b>.', 'tw-divi-builder' ) . ' ' . $allow,
 					__( 'In a chat, use the <b>+</b> button &rarr; <b>Connectors</b>, switch it on, and ask Claude to build something.', 'tw-divi-builder' ),
 				),
 				'key'   => array(
 					__( 'In Claude open <b>Customize &rarr; Connectors</b> and choose <b>Add custom connector</b>.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and leave the OAuth fields empty. The key is part of the address, so there is no sign-in.', 'tw-divi-builder' ), $k ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and leave the OAuth fields empty. The key is part of the address, so there is no sign-in.', 'tw-divi-builder' ), $k ) . $needs,
 					__( 'Press <b>Add</b>, switch the connector on in a chat, and ask Claude to build something.', 'tw-divi-builder' ),
 				),
 			),
@@ -459,7 +497,7 @@ class TWDB_Settings {
 				),
 				'key'   => array(
 					__( 'In ChatGPT turn on developer mode and add a custom MCP connector.', 'tw-divi-builder' ),
-					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ),
+					sprintf( /* translators: %s: address */ __( 'Paste %s as the address and choose <b>No authentication</b>. The key in the address is the sign-in.', 'tw-divi-builder' ), $k ) . $needs,
 				),
 			),
 			'codex'      => array(
@@ -470,7 +508,7 @@ class TWDB_Settings {
 					__( 'Then run <code>codex mcp login tw-divi</code>.', 'tw-divi-builder' ) . ' ' . $allow . ' ' . __( 'If your Codex version has no <code>login</code> command, use the connector key route instead.', 'tw-divi-builder' ),
 				),
 				'key'   => array(
-					'<code>codex mcp add tw-divi --url ' . esc_html( $key_url ) . '</code>',
+					'<code>codex mcp add tw-divi --url ' . esc_html( $key_url ) . '</code>' . $needs,
 					__( 'Restart Codex. Needs a Codex version that supports remote (HTTP) MCP servers.', 'tw-divi-builder' ),
 				),
 			),
@@ -482,7 +520,7 @@ class TWDB_Settings {
 					__( 'Start Gemini CLI and run <code>/mcp auth tw-divi</code>.', 'tw-divi-builder' ) . ' ' . $allow . ' ' . __( 'Antigravity cannot sign in yet: use the connector key for it.', 'tw-divi-builder' ),
 				),
 				'key'   => array(
-					__( 'Add this to <code>~/.gemini/settings.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $gemini_k ) . '</pre>',
+					__( 'Add this to <code>~/.gemini/settings.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $gemini_k ) . '</pre>' . $needs,
 					__( 'Restart Gemini CLI.', 'tw-divi-builder' ),
 				),
 			),
@@ -504,7 +542,7 @@ class TWDB_Settings {
 				),
 				'key'   => array(
 					__( 'Apps that can send headers:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $json_key ) . '</pre>',
-					__( 'Apps that only take an address: use', 'tw-divi-builder' ) . ' ' . $k . '.',
+					__( 'Apps that only take an address: use', 'tw-divi-builder' ) . ' ' . $k . '.' . $needs,
 					__( 'Claude Desktop through the local <code>mcp-remote</code> bridge (needs Node.js), in <code>claude_desktop_config.json</code>:', 'tw-divi-builder' ) . '<pre class="twdb-pre">' . esc_html( $bridge ) . '</pre>',
 				),
 			),

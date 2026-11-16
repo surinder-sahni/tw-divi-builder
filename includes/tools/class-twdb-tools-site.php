@@ -123,7 +123,7 @@ class TWDB_Tools_Site {
 		$settings = TWDB_Settings::get();
 		$divi     = TWDB_Divi::status();
 		return array(
-			'site'            => array(
+			'site'               => array(
 				'name'       => get_bloginfo( 'name' ),
 				'tagline'    => get_bloginfo( 'description' ),
 				'home_url'   => home_url( '/' ),
@@ -132,20 +132,20 @@ class TWDB_Tools_Site {
 				'timezone'   => wp_timezone_string(),
 				'permalinks' => (string) get_option( 'permalink_structure' ),
 			),
-			'versions'        => array(
+			'versions'           => array(
 				'wordpress' => $wp_version,
 				'php'       => current_user_can( 'manage_options' ) ? PHP_VERSION : '',
 				'plugin'    => TWDB_VERSION,
 			),
-			'divi'            => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
-			'theme'           => array(
+			'divi'               => array_merge( $divi, array( 'builder_version_to_use' => TWDB_Divi::builder_version() ) ),
+			'theme'              => array(
 				'name'     => $theme->get( 'Name' ),
 				'version'  => $theme->get( 'Version' ),
 				'template' => $theme->get_template(),
 				'is_child' => (bool) $theme->parent(),
 			),
-			'active_plugins'  => $plugins,
-			'reading'         => array(
+			'active_plugins'     => $plugins,
+			'reading'            => array(
 				'show_on_front' => get_option( 'show_on_front' ),
 				'front_page'    => $front ? array(
 					'id'    => $front,
@@ -156,9 +156,9 @@ class TWDB_Tools_Site {
 					'title' => html_entity_decode( get_the_title( $posts ), ENT_QUOTES, 'UTF-8' ),
 				) : null,
 			),
-			'menu_locations'  => $locs,
-			'seo_plugin'      => self::seo_plugin(),
-			'acting_user'     => array(
+			'menu_locations'     => $locs,
+			'seo_plugin'         => self::seo_plugin(),
+			'acting_user'        => array(
 				'id'                 => $user->ID,
 				'login'              => $user->user_login,
 				'roles'              => array_values( $user->roles ),
@@ -168,11 +168,12 @@ class TWDB_Tools_Site {
 				'upload_files'       => current_user_can( 'upload_files' ),
 				'publish_pages'      => current_user_can( 'publish_pages' ),
 			),
-			'plugin_settings' => array(
+			'plugin_settings'    => array(
 				'read_only'      => (bool) $settings['read_only'],
 				'enabled_groups' => array_values( (array) $settings['groups'] ),
 			),
-			'notes'           => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress will filter saved markup (scripts, iframes, some attributes). Choose an Administrator in Settings > TW Divi Builder for full control.' ),
+			'plugin_code_policy' => 'AI clients cannot add executable code: scripts, iframes, objects/embeds, event handlers, javascript:/data: URLs and script-like CSS are removed from everything you save. Existing content you do not change is kept. Build with native Divi modules (divi/video, divi/map, divi/svg ...).',
+			'notes'              => current_user_can( 'unfiltered_html' ) ? array() : array( 'The acting user lacks unfiltered_html: WordPress also filters saved markup with its standard rules.' ),
 		);
 	}
 
@@ -185,10 +186,10 @@ class TWDB_Tools_Site {
 	private static function reading_page( $id ) {
 		$p = get_post( $id );
 		if ( ! $p || 'page' !== $p->post_type ) {
-			throw new TWDB_Tool_Error( 'not_found', 'Page ' . $id . ' not found.' );
+			throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %d: page id. */ __( 'Page %d not found.', 'tw-divi-builder' ), (int) $id ) );
 		}
 		if ( 'publish' !== $p->post_status ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Page ' . $id . ' is not published (status ' . $p->post_status . '). Publish it first.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: 1: page id, 2: post status. */ __( 'Page %1$d is not published (status %2$s). Publish it first.', 'tw-divi-builder' ), (int) $id, $p->post_status ) );
 		}
 	}
 
@@ -211,7 +212,7 @@ class TWDB_Tools_Site {
 		} else {
 			self::reading_page( $id );
 			if ( (int) get_option( 'page_for_posts' ) === $id ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'That page is the posts page; the front page and posts page must differ.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'That page is the posts page; the front page and posts page must differ.', 'tw-divi-builder' ) );
 			}
 			update_option( 'page_on_front', $id );
 			update_option( 'show_on_front', 'page' );
@@ -238,16 +239,16 @@ class TWDB_Tools_Site {
 		if ( $id ) {
 			self::reading_page( $id );
 			if ( (int) get_option( 'page_on_front' ) === $id && 'page' === get_option( 'show_on_front' ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'That page is the front page; the front page and posts page must differ.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'That page is the front page; the front page and posts page must differ.', 'tw-divi-builder' ) );
 			}
 		}
 		update_option( 'page_for_posts', $id );
 		$notes = array();
 		if ( $id && 'page' !== get_option( 'show_on_front' ) ) {
-			$notes[] = 'The homepage currently shows latest posts, so the posts page only takes effect once a static front page is set.';
+			$notes[] = __( 'The homepage currently shows latest posts, so the posts page only takes effect once a static front page is set.', 'tw-divi-builder' );
 		}
 		return array(
-			'message'        => $id ? sprintf( 'Posts page is now #%d "%s".', $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : 'Posts page unset.',
+			'message'        => $id ? sprintf( /* translators: 1: page id, 2: page title. */ __( 'Posts page is now #%1$d "%2$s".', 'tw-divi-builder' ), $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : __( 'Posts page unset.', 'tw-divi-builder' ),
 			'before'         => $before,
 			'posts_page_url' => $id ? get_permalink( $id ) : null,
 			'notes'          => $notes,

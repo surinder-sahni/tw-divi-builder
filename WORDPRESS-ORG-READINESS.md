@@ -1,4 +1,6 @@
-# WordPress.org Readiness — Tech Webers MCP Builder for Divi 5 1.4.1
+# WordPress.org Readiness — Tech Webers MCP Builder for Divi 5 1.4.2
+
+> Updated for 1.4.2. The current release decision and remaining issues are in `RELEASE-REPORT-1.4.2.md`.
 
 Assessment against the WordPress.org Plugin Directory guidelines and Plugin Review Team expectations, after the fixes in `SECURITY-FIXES.md`. Approval is decided by the Plugin Review Team; this document lists what was checked and what still needs work. It is not a guarantee of acceptance.
 
@@ -41,17 +43,17 @@ Assessment against the WordPress.org Plugin Directory guidelines and Plugin Revi
 | Trademarks in plugin name | ✅ Fixed | Renamed from "Divi 5 MCP Builder" (which started with Elegant Themes' trademark "Divi") to **"Tech Webers MCP Builder for Divi 5"** in the plugin header, readme, admin page, MCP server info, OAuth pages and docs. Settings, options and connections are unaffected. |
 | `Contributors` field | ✅ Set | `Contributors: deepak-juneja` (the owner's WordPress.org username). |
 | `Tested up to: 7.1` | ✅ Current | WordPress 7.1 (7.1.4, 28 Oct 2026) is the latest release. 7.2 is scheduled for 8 Dec 2026: change this to 7.2 if you submit after that and have tested on it. |
-| Inline `<script>` / `<style>` in admin page | ⚠️ Recommended | `admin/settings-page.php:351` (`<style>`) and `:362` (`<script>`) print inline blocks. Reviewers increasingly ask for `wp_enqueue_script()`/`wp_add_inline_script()` and `wp_add_inline_style()`. Functionally safe (no user data inside, values escaped). |
+| Inline `<script>` / `<style>` in admin page | ✅ Fixed (1.4.2) | Moved to `assets/twdb-admin.css` / `assets/twdb-admin.js`, enqueued only on the plugin settings screen. |
 | Slug contains a trademark | ⚠️ Possible question | `tw-divi-builder` does not *start* with the trademark, which is usually accepted, but reviewers may suggest a slug such as `tw-mcp-builder-for-divi`. A slug cannot be changed after approval, so decide before submitting. Changing it later would also change the text domain and option prefix expectations. |
-| Plugin Check (PCP) | ⏳ Not run | The Plugin Check plugin could not be downloaded in the audit environment. Run it on a staging site before submitting. |
+| Plugin Check (PCP) | ✅ Run (1.4.2) | Plugin Check 2.2.0 on the release files: no errors, including experimental and runtime checks. Details in `RELEASE-REPORT-1.4.2.md` §8. |
 
 ## 3. Remaining issues and recommended actions (in priority order)
 
 1. ~~Rename the display name~~ — done: "Tech Webers MCP Builder for Divi 5".
 2. ~~Set `Contributors:`~~ — done: `deepak-juneja`.
 3. **Keep `Tested up to:` current**: 7.1 today; 7.2 after its release on 8 Dec 2026 (once tested).
-4. **Run Plugin Check** (Tools > Plugin Check) on staging and address anything it reports.
-5. **Move the admin page's inline `<style>`/`<script>`** into `wp_add_inline_style()` / `wp_add_inline_script()` on the `admin_enqueue_scripts` hook for the settings screen.
+4. ~~Run Plugin Check~~ — done for 1.4.2: no errors.
+5. ~~Move the admin page's inline `<style>`/`<script>`~~ — done in 1.4.2.
 6. **Run the manual tests** in `SECURITY-TEST-REPORT.md` §5 on a staging site with Divi 5 and real MCP clients.
 7. **Consider turning "key inside the connector address" off by default** for new installs (audit I-01): OAuth already works with claude.ai, and keys in URLs end up in server logs. Existing installs would keep their setting.
 8. **Add a privacy note** to the readme: the History log stores the client IP address and the name of the acting user/app for each write (300 entries max, removed on uninstall). Optionally suggest text through `wp_add_privacy_policy_content()`.
@@ -72,7 +74,7 @@ Assessment against the WordPress.org Plugin Directory guidelines and Plugin Revi
 - [x] Display name no longer starts with "Divi"
 - [x] `Contributors:` = your WordPress.org username (`deepak-juneja`)
 - [x] `Tested up to:` = current WordPress release (7.1, as of 11 Nov 2026)
-- [ ] Plugin Check run, findings addressed
+- [x] Plugin Check run, findings addressed (1.4.2)
 - [ ] Manual staging tests (Divi 5, real clients, MySQL, PHP 7.4) done
 - [ ] Release zip built without `tests/`, `phpcs.xml.dist`, `SECURITY-*.md`, `WORDPRESS-ORG-READINESS.md`
 - [ ] `THIRD-PARTY-NOTICES.txt` and `reference/LICENSE-reference-docs.txt` included

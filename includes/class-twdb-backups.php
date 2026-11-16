@@ -28,7 +28,7 @@ class TWDB_Backups {
 		register_post_type(
 			self::POST_TYPE,
 			array(
-				'label'               => 'TW Divi Backups',
+				'label'               => 'AI Site Builder Backups',
 				'public'              => false,
 				'show_ui'             => false,
 				'show_in_rest'        => false,
@@ -46,11 +46,11 @@ class TWDB_Backups {
 	/**
 	 * Create a backup record.
 	 *
-	 * @param string $kind     Kind (post|global_colors|global_variables|presets|plugin_css|wp_custom_css).
-	 * @param string $object   Object key (post id or option name).
-	 * @param mixed  $payload  Data to keep.
-	 * @param string $label    Human label.
-	 * @param string $reason   Why.
+	 * @param string     $kind    Kind (post|global_colors|global_variables|presets|plugin_css|wp_custom_css).
+	 * @param string|int $object  Object key (post id or option name).
+	 * @param mixed      $payload Data to keep.
+	 * @param string     $label   Human label.
+	 * @param string     $reason  Why.
 	 * @return int Backup ID.
 	 */
 	public static function create( $kind, $object, $payload, $label, $reason ) {
@@ -58,7 +58,7 @@ class TWDB_Backups {
 			array(
 				'post_type'   => self::POST_TYPE,
 				'post_status' => 'private',
-				'post_title'  => sanitize_text_field( mb_substr( $label, 0, 180 ) ),
+				'post_title'  => sanitize_text_field( TWDB_Text::substr( $label, 0, 180 ) ),
 				'post_parent' => 'post' === $kind ? (int) $object : 0,
 			),
 			true

@@ -42,8 +42,8 @@ $twdb_messages = array(
 $twdb_fmt      = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 ?>
-<div class="wrap twdb-wrap">
-	<h1><?php esc_html_e( 'Tech Webers MCP Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
+<div class="wrap twdb-wrap" id="twdb-settings" data-method="<?php echo esc_attr( ( $oauth_on && ! $new ) ? 'oauth' : 'key' ); ?>" data-force-key="<?php echo esc_attr( ( ! $oauth_on || $new ) ? '1' : '0' ); ?>" data-copied="<?php echo esc_attr__( 'Copied', 'tw-divi-builder' ); ?>">
+	<h1><?php esc_html_e( 'AI Site Builder for Divi 5', 'tw-divi-builder' ); ?></h1>
 	<p><?php esc_html_e( 'Connect Claude, ChatGPT, Codex, Gemini, DeepSeek Harness or any MCP app so it can build and edit this Divi 5 site.', 'tw-divi-builder' ); ?></p>
 
 	<?php if ( $msg && isset( $twdb_messages[ $msg ] ) ) : ?>
@@ -100,7 +100,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 					<p class="description"><?php esc_html_e( 'Create a key under "Connector keys" below and the full address appears here once.', 'tw-divi-builder' ); ?></p>
 				<?php endif; ?>
 				<?php if ( empty( $settings['allow_path_key'] ) ) : ?>
-					<p class="description" style="color:#b32d2e;"><?php esc_html_e( 'Keys inside the address are switched off under Access settings. Header keys still work.', 'tw-divi-builder' ); ?></p>
+					<p class="description twdb-warning"><?php esc_html_e( 'Keys inside the address are switched off (Access settings), so an address like the one above is refused. Prefer "Sign in with WordPress", or send the key in the Authorization header. Turn the option on only for an app that can do neither.', 'tw-divi-builder' ); ?></p>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -127,7 +127,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 			<?php submit_button( __( 'Create key', 'tw-divi-builder' ), 'primary', 'submit', false ); ?>
 		</form>
 		<?php if ( $keys || $legacy_on ) : ?>
-			<table class="widefat striped twdb-table" style="max-width:900px;margin-top:12px;">
+			<table class="widefat striped twdb-table twdb-w-900 twdb-mt-12">
 				<thead><tr><th><?php esc_html_e( 'Name', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Ends in', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Created', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Last used', 'tw-divi-builder' ); ?></th><th></th></tr></thead>
 				<tbody>
 				<?php foreach ( $keys as $twdb_kid => $twdb_k ) : ?>
@@ -137,11 +137,11 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 						<td><?php echo esc_html( wp_date( $twdb_fmt, (int) $twdb_k['created'] ) ); ?></td>
 						<td><?php echo $twdb_k['last_used'] ? esc_html( wp_date( $twdb_fmt, (int) $twdb_k['last_used'] ) ) : esc_html__( 'never', 'tw-divi-builder' ); ?></td>
 						<td>
-							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" style="margin:0">
+							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="twdb-m-0">
 								<input type="hidden" name="action" value="twdb_revoke_key_id" />
 								<input type="hidden" name="key_id" value="<?php echo esc_attr( $twdb_kid ); ?>" />
 								<?php wp_nonce_field( 'twdb_revoke_key_id' ); ?>
-								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'onclick' => "return confirm('" . esc_js( __( 'Revoke this key? Anything using it stops working.', 'tw-divi-builder' ) ) . "');" ) ); ?>
+								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'data-twdb-confirm' => __( 'Revoke this key? Anything using it stops working.', 'tw-divi-builder' ) ) ); ?>
 							</form>
 						</td>
 					</tr>
@@ -153,10 +153,10 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 						<td><?php echo ( is_array( $legacy_hint ) && ! empty( $legacy_hint['created'] ) ) ? esc_html( wp_date( $twdb_fmt, (int) $legacy_hint['created'] ) ) : ''; ?></td>
 						<td><?php esc_html_e( 'header use only', 'tw-divi-builder' ); ?></td>
 						<td>
-							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" style="margin:0">
+							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="twdb-m-0">
 								<input type="hidden" name="action" value="twdb_revoke_key" />
 								<?php wp_nonce_field( 'twdb_revoke_key' ); ?>
-								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'onclick' => "return confirm('" . esc_js( __( 'Revoke the original key?', 'tw-divi-builder' ) ) . "');" ) ); ?>
+								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'data-twdb-confirm' => __( 'Revoke the original key?', 'tw-divi-builder' ) ) ); ?>
 							</form>
 						</td>
 					</tr>
@@ -168,7 +168,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 		<?php endif; ?>
 
 		<?php if ( $oauth_on ) : ?>
-			<details class="twdb-card" style="margin-top:24px;">
+			<details class="twdb-card twdb-mt-24">
 				<summary><strong><?php esc_html_e( 'Sign-in not connecting? Check these addresses', 'tw-divi-builder' ); ?></strong></summary>
 				<?php if ( $subfolder ) : ?>
 					<p><?php esc_html_e( 'This site lives in a subfolder. Apps look for the sign-in documents under that folder, so the addresses below must open in your browser and show JSON, not a 404 page or a web page.', 'tw-divi-builder' ); ?></p>
@@ -192,7 +192,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 		<?php if ( ! $people ) : ?>
 			<p><em><?php esc_html_e( 'Nobody is connected through sign-in yet.', 'tw-divi-builder' ); ?></em></p>
 		<?php else : ?>
-			<table class="widefat striped twdb-table" style="max-width:900px;">
+			<table class="widefat striped twdb-table twdb-w-900">
 				<thead><tr><th><?php esc_html_e( 'Approved by', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'App', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Connected', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Last used', 'tw-divi-builder' ); ?></th><th></th></tr></thead>
 				<tbody>
 				<?php foreach ( $people as $twdb_p ) : ?>
@@ -202,11 +202,11 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 						<td><?php echo esc_html( wp_date( $twdb_fmt, $twdb_p['created'] ) ); ?></td>
 						<td><?php echo $twdb_p['last_used'] ? esc_html( wp_date( $twdb_fmt, $twdb_p['last_used'] ) ) : esc_html__( 'not yet', 'tw-divi-builder' ); ?></td>
 						<td>
-							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" style="margin:0">
+							<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="twdb-m-0">
 								<input type="hidden" name="action" value="<?php echo esc_attr( TWDB_OAuth::ACTION_REVOKE ); ?>" />
 								<input type="hidden" name="grant" value="<?php echo esc_attr( $twdb_p['id'] ); ?>" />
 								<?php wp_nonce_field( TWDB_OAuth::ACTION_REVOKE ); ?>
-								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'onclick' => "return confirm('" . esc_js( __( 'End this connection? The app will have to sign in again.', 'tw-divi-builder' ) ) . "');" ) ); ?>
+								<?php submit_button( __( 'Revoke', 'tw-divi-builder' ), 'secondary small', 'submit', false, array( 'data-twdb-confirm' => __( 'End this connection? The app will have to sign in again.', 'tw-divi-builder' ) ) ); ?>
 							</form>
 						</td>
 					</tr>
@@ -215,7 +215,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 			</table>
 		<?php endif; ?>
 		<?php $twdb_as = get_userdata( TWDB_Settings::acting_user_id() ); ?>
-		<p class="description" style="margin-top:12px;"><?php echo $twdb_as ? esc_html( sprintf( /* translators: %s: user name */ __( 'Every connection acts on the site as %s (the "AI acts as user" setting), whatever the approving administrator could do.', 'tw-divi-builder' ), $twdb_as->display_name ) ) : esc_html__( 'No "AI acts as user" account is set. Choose one under Access settings.', 'tw-divi-builder' ); ?></p>
+		<p class="description twdb-mt-12"><?php echo $twdb_as ? esc_html( sprintf( /* translators: %s: user name */ __( 'Every connection acts on the site as %s (the "AI acts as user" setting), whatever the approving administrator could do.', 'tw-divi-builder' ), $twdb_as->display_name ) ) : esc_html__( 'No "AI acts as user" account is set. Choose one under Access settings.', 'tw-divi-builder' ); ?></p>
 
 	<?php elseif ( 'access' === $tab ) : ?>
 
@@ -241,7 +241,8 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Key inside the address', 'tw-divi-builder' ); ?></th>
-					<td><label><input type="checkbox" name="allow_path_key" value="1" <?php checked( ! empty( $settings['allow_path_key'] ) ); ?> /> <?php esc_html_e( 'Accept a connector key as part of the address (.../mcp/<key>), for apps with no header field such as claude.ai. The key can end up in browser history and server logs: treat the address like a password.', 'tw-divi-builder' ); ?></label></td>
+					<td><label><input type="checkbox" name="allow_path_key" value="1" <?php checked( ! empty( $settings['allow_path_key'] ) ); ?> /> <?php esc_html_e( 'Accept a connector key as part of the address (.../mcp/<key>), only for apps that support neither "Sign in with WordPress" nor headers.', 'tw-divi-builder' ); ?></label>
+					<p class="description twdb-warning"><?php esc_html_e( 'Warning: an address that contains a key can be written to web-server, CDN and proxy access logs, browser history and app configuration files, where anyone who reads them can use the key. Prefer "Sign in with WordPress" (OAuth) or the Authorization header. If you turn this on, use a separate key for that app and revoke it as soon as it is no longer needed. Off by default on new installations.', 'tw-divi-builder' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Read-only mode', 'tw-divi-builder' ); ?></th>
@@ -251,8 +252,9 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 					<th scope="row"><?php esc_html_e( 'Tool groups', 'tw-divi-builder' ); ?></th>
 					<td>
 						<?php foreach ( TWDB_Tools::groups() as $twdb_gkey => $twdb_glabel ) : ?>
-							<label style="display:block;margin-bottom:4px;"><input type="checkbox" name="groups[]" value="<?php echo esc_attr( $twdb_gkey ); ?>" <?php checked( in_array( $twdb_gkey, (array) $settings['groups'], true ) ); ?> /> <?php echo esc_html( $twdb_glabel ); ?></label>
+							<label class="twdb-block-label"><input type="checkbox" name="groups[]" value="<?php echo esc_attr( $twdb_gkey ); ?>" <?php checked( in_array( $twdb_gkey, (array) $settings['groups'], true ) ); ?> /> <?php echo esc_html( $twdb_glabel ); ?></label>
 						<?php endforeach; ?>
+						<p class="description"><?php esc_html_e( 'Untick a group to hide its tools from every connected app, for example Menus or Media if the AI should never touch them.', 'tw-divi-builder' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -262,6 +264,10 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Application Passwords', 'tw-divi-builder' ); ?></th>
 					<td><label><input type="checkbox" name="allow_app_passwords" value="1" <?php checked( ! empty( $settings['allow_app_passwords'] ) ); ?> /> <?php esc_html_e( 'Also accept WordPress Application Passwords (Basic auth). Requests then run as that user.', 'tw-divi-builder' ); ?></label></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Record IP addresses', 'tw-divi-builder' ); ?></th>
+					<td><label><input type="checkbox" name="log_ip" value="1" <?php checked( ! isset( $settings['log_ip'] ) || ! empty( $settings['log_ip'] ) ); ?> /> <?php esc_html_e( 'Store the IP address of each AI request in the History tab (the last 300 entries are kept). Turn off if you prefer not to keep IP addresses; existing entries are kept until you clear the history.', 'tw-divi-builder' ); ?></label></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Key in URL query (not recommended)', 'tw-divi-builder' ); ?></th>
@@ -288,13 +294,13 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 			<?php submit_button( __( 'Run self-test', 'tw-divi-builder' ), 'primary', 'submit', false ); ?>
 		</form>
 		<?php if ( is_array( $selftest ) ) : ?>
-			<table class="widefat striped" style="max-width:1000px;margin-top:16px;">
+			<table class="widefat striped twdb-w-1000 twdb-mt-16">
 				<tbody>
 				<?php foreach ( $selftest as $twdb_row ) : ?>
 					<tr>
-						<td style="width:260px;"><strong><?php echo esc_html( $twdb_row['name'] ); ?></strong></td>
-						<td style="width:40px;"><?php echo 'ok' === $twdb_row['status'] ? '&#9989;' : ( 'skip' === $twdb_row['status'] ? '&#9898;' : '&#10060;' ); ?></td>
-						<td><code style="word-break:break-all;"><?php echo esc_html( $twdb_row['detail'] ); ?></code></td>
+						<td class="twdb-col-name"><strong><?php echo esc_html( $twdb_row['name'] ); ?></strong></td>
+						<td class="twdb-col-status"><?php echo 'ok' === $twdb_row['status'] ? '&#9989;' : ( 'skip' === $twdb_row['status'] ? '&#9898;' : '&#10060;' ); ?></td>
+						<td><code class="twdb-break"><?php echo esc_html( $twdb_row['detail'] ); ?></code></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -308,7 +314,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 		<?php if ( empty( $log ) ) : ?>
 			<p><?php esc_html_e( 'Nothing recorded yet.', 'tw-divi-builder' ); ?></p>
 		<?php else : ?>
-			<div style="max-height:560px;overflow:auto;">
+			<div class="twdb-scroll">
 			<table class="widefat striped twdb-table">
 				<thead><tr><th><?php esc_html_e( 'Time', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Who', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Tool', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Item', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Result', 'tw-divi-builder' ); ?></th><th><?php esc_html_e( 'Details', 'tw-divi-builder' ); ?></th></tr></thead>
 				<tbody>
@@ -322,14 +328,14 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 						<td><?php echo esc_html( $twdb_who ); ?></td>
 						<td><code><?php echo esc_html( $twdb_entry['tool'] ); ?></code></td>
 						<td><?php echo esc_html( isset( $twdb_entry['target'] ) ? $twdb_entry['target'] : '' ); ?></td>
-						<td><?php echo $twdb_entry['ok'] ? '<span style="color:#008a20;">OK</span>' : '<span style="color:#b32d2e;">' . esc_html__( 'Error', 'tw-divi-builder' ) . '</span>'; ?></td>
-						<td><?php echo esc_html( $twdb_entry['summary'] ); ?><br /><code style="font-size:11px;word-break:break-all;"><?php echo esc_html( $twdb_entry['args'] ); ?></code></td>
+						<td><?php echo $twdb_entry['ok'] ? '<span class="twdb-ok">OK</span>' : '<span class="twdb-error">' . esc_html__( 'Error', 'tw-divi-builder' ) . '</span>'; ?></td>
+						<td><?php echo esc_html( $twdb_entry['summary'] ); ?><br /><code class="twdb-break twdb-small"><?php echo esc_html( $twdb_entry['args'] ); ?></code></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
 			</table>
 			</div>
-			<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" style="margin-top:8px;">
+			<form method="post" action="<?php echo $twdb_post; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="twdb-mt-8">
 				<input type="hidden" name="action" value="twdb_clear_log" />
 				<?php wp_nonce_field( 'twdb_clear_log' ); ?>
 				<?php submit_button( __( 'Clear history', 'tw-divi-builder' ), 'secondary small', 'submit', false ); ?>
@@ -338,7 +344,7 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 
 	<?php endif; ?>
 
-	<p class="description" style="margin-top:24px;">
+	<p class="description twdb-mt-24">
 		<?php
 		printf(
 			/* translators: %s: link to the developer's website */
@@ -348,39 +354,3 @@ $twdb_post     = esc_url( admin_url( 'admin-post.php' ) );
 		?>
 	</p>
 </div>
-<style>
-.twdb-pre{background:#1d2327;color:#f0f0f1;padding:12px;max-width:900px;overflow:auto;white-space:pre;margin:6px 0}
-.twdb-picker{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px}
-.twdb-choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:170px;padding:10px 14px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;cursor:pointer;text-align:left}
-.twdb-choice span{font-size:12px;color:#646970}
-.twdb-choice.is-on{border-color:#2271b1;box-shadow:0 0 0 1px #2271b1;background:#f0f6fc}
-.twdb-card{background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:12px 16px;max-width:900px;margin:12px 0}
-.twdb-guide{max-width:900px}
-.twdb-steps li{margin-bottom:8px}
-.twdb-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-</style>
-<script>
-(function(){
-	var ai='claude', method='<?php echo $oauth_on ? 'oauth' : 'key'; ?>';
-	try{ if(window.localStorage){ ai=localStorage.getItem('twdb_ai')||ai; var m=localStorage.getItem('twdb_method'); if(m){method=m;} } }catch(e){}
-	<?php
-	if ( ! $oauth_on ) :
-		?>
-		method='key';<?php endif; ?>
-	<?php
-	if ( $new ) :
-		?>
-		method='key';<?php endif; ?>
-	function paint(){
-		document.querySelectorAll('#twdb-ai-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-ai')===ai);});
-		document.querySelectorAll('#twdb-method-picker .twdb-choice').forEach(function(b){b.classList.toggle('is-on',b.getAttribute('data-method')===method);});
-		document.querySelectorAll('.twdb-guide').forEach(function(g){g.style.display=g.getAttribute('data-ai')===ai?'':'none';
-			g.querySelectorAll('.twdb-steps').forEach(function(o){o.style.display=o.getAttribute('data-method')===method?'':'none';});});
-		document.querySelectorAll('[data-addr]').forEach(function(a){a.style.display=a.getAttribute('data-addr')===method?'':'none';});
-	}
-	document.querySelectorAll('#twdb-ai-picker .twdb-choice').forEach(function(b){b.addEventListener('click',function(){ai=b.getAttribute('data-ai');try{localStorage.setItem('twdb_ai',ai);}catch(e){}paint();});});
-	document.querySelectorAll('#twdb-method-picker .twdb-choice').forEach(function(b){b.addEventListener('click',function(){method=b.getAttribute('data-method');try{localStorage.setItem('twdb_method',method);}catch(e){}paint();});});
-	if(document.getElementById('twdb-ai-picker')){paint();}
-	document.querySelectorAll('.twdb-copy').forEach(function(btn){btn.addEventListener('click',function(){var el=document.getElementById(btn.getAttribute('data-target'));if(!el){return;}var t=el.textContent;var done=function(){var o=btn.textContent;btn.textContent='<?php echo esc_js( __( 'Copied', 'tw-divi-builder' ) ); ?>';setTimeout(function(){btn.textContent=o;},1500);};if(navigator.clipboard){navigator.clipboard.writeText(t).then(done);}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}});});
-})();
-</script>

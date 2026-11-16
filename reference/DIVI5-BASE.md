@@ -561,4 +561,4 @@ deploy until every line passes.** A failure here means rework, not a warning.
 
 ---
 
-*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
+*DIVI5 Base Skill — V0.7.3 | Builder Version 5.16.0 | AI Site Builder for Divi 5*

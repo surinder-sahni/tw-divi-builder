@@ -27,7 +27,7 @@ class TWDB_Diagnostics {
 			$rows[] = array(
 				'name'   => $name,
 				'status' => $status,
-				'detail' => mb_substr( is_string( $detail ) ? $detail : (string) wp_json_encode( $detail ), 0, 500 ),
+				'detail' => TWDB_Text::substr( is_string( $detail ) ? $detail : (string) wp_json_encode( $detail ), 0, 500 ),
 			);
 		};
 		$call = static function ( $tool, $args = array() ) {

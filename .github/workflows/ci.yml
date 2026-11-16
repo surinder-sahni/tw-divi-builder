@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    name: PHP ${{ matrix.php }} - syntax and unit tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: PHP syntax
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: UTF-8 unit tests
+        run: php tests/unit/text-test.php
+      - name: UTF-8 unit tests with no extensions loaded (no mbstring)
+        run: php -n tests/unit/text-test.php
+
+  coding-standards:
+    name: WordPress Coding Standards + PHP compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+      - name: Install PHPCS with WPCS and PHPCompatibilityWP
+        run: |
+          mkdir -p "$RUNNER_TEMP/phpcs" && cd "$RUNNER_TEMP/phpcs"
+          composer init --no-interaction --name=tw/phpcs > /dev/null
+          composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer require --no-interaction --dev wp-coding-standards/wpcs:^3.1 phpcompatibility/phpcompatibility-wp:* dealerdirect/phpcodesniffer-composer-installer:^1.0
+      - name: PHPCS (errors fail the build)
+        run: "$RUNNER_TEMP/phpcs/vendor/bin/phpcs --standard=phpcs.xml.dist -n ."
+
+  wordpress:
+    name: WordPress ${{ matrix.wp }} on PHP ${{ matrix.php }} - security and WooCommerce-module tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '7.4', wp: '6.0' }
+          - { php: '8.3', wp: 'latest' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tw-divi-builder
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: pdo_sqlite, sqlite3, curl, mbstring
+          tools: wp-cli
+      - name: Install WordPress (SQLite)
+        run: |
+          WP="$RUNNER_TEMP/wp"
+          wp core download --path="$WP" --version=${{ matrix.wp }} --allow-root
+          wp plugin install sqlite-database-integration --version=2.1.16 --path="$WP" --allow-root
+          cp "$WP/wp-content/plugins/sqlite-database-integration/db.copy" "$WP/wp-content/db.php"
+          sed -i "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$WP/wp-content/plugins/sqlite-database-integration#; s#{SQLITE_PLUGIN}#sqlite-database-integration/load.php#" "$WP/wp-content/db.php"
+          wp config create --path="$WP" --dbname=wp --dbuser=x --dbpass=x --skip-check --allow-root \
+            --extra-php <<'PHP'
+          define( 'WP_DEBUG', true );
+          define( 'WP_DEBUG_DISPLAY', false );
+          define( 'WP_DEBUG_LOG', true );
+          define( 'WP_HOME', 'http://localhost:8899' );
+          define( 'WP_SITEURL', 'http://localhost:8899' );
+          PHP
+          wp core install --path="$WP" --url=http://localhost:8899 --title=CI --admin_user=admin --admin_password='Adm1n-pass!' --admin_email=ci@example.com --skip-email --allow-root
+          wp rewrite structure '/%postname%/' --path="$WP" --allow-root
+          ln -s "$GITHUB_WORKSPACE/tw-divi-builder" "$WP/wp-content/plugins/tw-divi-builder"
+          wp plugin activate tw-divi-builder --path="$WP" --allow-root
+          cat > "$RUNNER_TEMP/router.php" <<'PHP'
+          <?php
+          $p = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
+          $f = getenv( 'WP_ROOT' ) . $p;
+          if ( '/' !== $p && file_exists( $f ) && ! is_dir( $f ) ) { return false; }
+          $_SERVER['SCRIPT_NAME'] = '/index.php';
+          require getenv( 'WP_ROOT' ) . '/index.php';
+          PHP
+          WP_ROOT="$WP" nohup php -S localhost:8899 -t "$WP" "$RUNNER_TEMP/router.php" > "$RUNNER_TEMP/server.log" 2>&1 &
+          sleep 2
+      - name: Security suite
+        working-directory: tw-divi-builder
+        env:
+          TWDB_WP_LOAD: ${{ runner.temp }}/wp/wp-load.php
+          TWDB_BASE_URL: http://localhost:8899
+        run: php -d error_reporting=-1 tests/security/run-security-tests.php
+      - name: WooCommerce module test
+        working-directory: tw-divi-builder
+        env:
+          TWDB_WP_LOAD: ${{ runner.temp }}/wp/wp-load.php
+        run: php -d error_reporting=-1 tests/dev/woocommerce-test.php
+      - name: No PHP notices from plugin code
+        run: |
+          LOG="$RUNNER_TEMP/wp/wp-content/debug.log"
+          if [ -f "$LOG" ] && grep -i "tw-divi-builder" "$LOG" | grep -v boom_test | grep -q .; then
+            grep -i "tw-divi-builder" "$LOG" | grep -v boom_test; exit 1
+          fi
+
+  package:
+    name: Build installable zip
+    runs-on: ubuntu-latest
+    needs: [lint-and-unit, coding-standards]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: bin/build-zip.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tw-divi-builder-zip
+          path: dist/*.zip

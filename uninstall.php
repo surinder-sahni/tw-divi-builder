@@ -18,7 +18,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 function twdb_uninstall_site() {
 	global $wpdb;
 
-	$twdb_options = array( 'twdb_settings', 'twdb_api_key_hash', 'twdb_api_key_hint', 'twdb_audit_log', 'twdb_custom_css', 'twdb_keys', 'twdb_keys_used', 'twdb_oauth', 'twdb_oauth_clients', 'twdb_oauth_codes', 'twdb_oauth_grants' );
+	$twdb_options = array( 'twdb_settings', 'twdb_version', 'twdb_api_key_hash', 'twdb_api_key_hint', 'twdb_audit_log', 'twdb_custom_css', 'twdb_keys', 'twdb_keys_used', 'twdb_oauth', 'twdb_oauth_clients', 'twdb_oauth_codes', 'twdb_oauth_grants' );
 	foreach ( $twdb_options as $twdb_option ) {
 		delete_option( $twdb_option );
 	}

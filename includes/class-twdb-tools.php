@@ -105,10 +105,11 @@ class TWDB_Tools {
 	public static function availability( $tool ) {
 		$settings = TWDB_Settings::get();
 		if ( ! in_array( $tool['group'], (array) $settings['groups'], true ) ) {
-			return 'The "' . $tool['group'] . '" tool group is disabled in Settings > TW Divi Builder.';
+			/* translators: %s: tool group name. */
+			return sprintf( __( 'The "%s" tool group is disabled in Settings > AI Site Builder.', 'tw-divi-builder' ), $tool['group'] );
 		}
 		if ( $tool['write'] && ! empty( $settings['read_only'] ) ) {
-			return 'Read-only mode is on in Settings > TW Divi Builder, so tools that change the site are disabled.';
+			return __( 'Read-only mode is on in Settings > AI Site Builder, so tools that change the site are disabled.', 'tw-divi-builder' );
 		}
 		return true;
 	}
@@ -162,7 +163,7 @@ class TWDB_Tools {
 	public static function call( $name, $args ) {
 		$tools = self::all();
 		if ( ! isset( $tools[ $name ] ) ) {
-			return self::fail( 'unknown_tool', 'Unknown tool: ' . $name );
+			return self::fail( 'unknown_tool', sprintf( /* translators: %s: value from the request or the site. */ __( 'Unknown tool: %s', 'tw-divi-builder' ), $name ) );
 		}
 		$tool = $tools[ $name ];
 
@@ -175,7 +176,7 @@ class TWDB_Tools {
 			$args = array();
 		}
 		if ( ! is_array( $args ) ) {
-			return self::fail( 'invalid_arguments', 'Tool arguments must be a JSON object.' );
+			return self::fail( 'invalid_arguments', __( 'Tool arguments must be a JSON object.', 'tw-divi-builder' ) );
 		}
 
 		$valid = rest_validate_value_from_schema( $args, $tool['input_schema'], 'arguments' );
@@ -189,14 +190,20 @@ class TWDB_Tools {
 
 		$cap = $tool['capability'];
 		if ( is_string( $cap ) && '' !== $cap && ! current_user_can( $cap ) ) {
-			return self::log_result( $tool, $args, self::fail( 'forbidden', sprintf( 'The acting user lacks the "%s" capability needed for %s.', $cap, $name ) ) );
+			return self::log_result( $tool, $args, self::fail( 'forbidden', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The acting user lacks the "%1$s" capability needed for %2$s.', 'tw-divi-builder' ), $cap, $name ) ) );
 		}
 
 		try {
 			if ( $tool['divi'] ) {
 				TWDB_Divi::require_divi();
 			}
-			$data   = call_user_func( $tool['callback'], $args );
+			TWDB_Code_Policy::reset();
+			$data  = call_user_func( $tool['callback'], $args );
+			$notes = TWDB_Code_Policy::notes();
+			if ( $notes && is_array( $data ) ) {
+				$data['warnings'] = array_merge( isset( $data['warnings'] ) ? (array) $data['warnings'] : array(), $notes );
+				$data['message']  = ( isset( $data['message'] ) ? $data['message'] . ' ' : '' ) . 'Executable code was removed before saving (see warnings).';
+			}
 			$result = array(
 				'ok'   => true,
 				'data' => $data,
@@ -208,7 +215,7 @@ class TWDB_Tools {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
 				error_log( sprintf( '[tw-divi-builder] %s failed: %s in %s:%d', $name, $e->getMessage(), $e->getFile(), $e->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug log only, when WP_DEBUG_LOG is on.
 			}
-			$result = self::fail( 'internal_error', 'The tool failed with an internal error. An administrator can find details in the PHP error log when WP_DEBUG_LOG is enabled.' );
+			$result = self::fail( 'internal_error', __( 'The tool failed with an internal error. An administrator can find details in the PHP error log when WP_DEBUG_LOG is enabled.', 'tw-divi-builder' ) );
 		}
 
 		return self::log_result( $tool, $args, $result );
@@ -269,7 +276,7 @@ class TWDB_Tools {
 	public static function need( $cap, $arg = null ) {
 		$ok = null === $arg ? current_user_can( $cap ) : current_user_can( $cap, $arg );
 		if ( ! $ok ) {
-			throw new TWDB_Tool_Error( 'forbidden', sprintf( 'The acting user lacks the "%s" capability for this action.', $cap ) );
+			throw new TWDB_Tool_Error( 'forbidden', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The acting user lacks the "%s" capability for this action.', 'tw-divi-builder' ), $cap ) );
 		}
 	}
 

@@ -199,4 +199,4 @@ The WooCommerce family is **fully render-confirmed (5.7.0)** against fixture pro
 
 ---
 
-*DIVI5 WooCommerce Modules Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
+*DIVI5 WooCommerce Modules Skill — V0.7.3 | Builder Version 5.16.0 | AI Site Builder for Divi 5*

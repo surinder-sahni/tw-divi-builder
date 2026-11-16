@@ -39,7 +39,7 @@ class TWDB_Auth {
 		TWDB_Audit_Log::$via   = 'admin';
 
 		if ( self::is_rate_limited() ) {
-			return new WP_Error( 'twdb_rate_limited', 'Too many failed authentication attempts. Try again in 15 minutes.', array( 'status' => 429 ) );
+			return new WP_Error( 'twdb_rate_limited', __( 'Too many failed authentication attempts. Try again in 15 minutes.', 'tw-divi-builder' ), array( 'status' => 429 ) );
 		}
 
 		$settings = TWDB_Settings::get();
@@ -49,7 +49,7 @@ class TWDB_Auth {
 		$path_key   = isset( $url_params['key'] ) ? (string) $url_params['key'] : '';
 		if ( '' !== $path_key ) {
 			if ( empty( $settings['allow_path_key'] ) ) {
-				return new WP_Error( 'twdb_path_key_disabled', 'Keys inside the connector address are switched off in Settings > TW Divi Builder > Access settings.', array( 'status' => 403 ) );
+				return new WP_Error( 'twdb_path_key_disabled', __( 'Keys inside the connector address are switched off in Settings > AI Site Builder > Access settings.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 			}
 			// 403 and not 401: a wrong key is a key problem, and a 401 would send the client hunting for a sign-in.
 			return self::authenticate_key( $path_key, 'url_key', 403 );
@@ -63,11 +63,11 @@ class TWDB_Auth {
 			$grant = TWDB_OAuth::resolve_bearer( $bearer );
 			if ( ! $grant ) {
 				// Expired or revoked: not counted as a failed attempt; the client refreshes or signs in again.
-				return new WP_Error( 'twdb_oauth_invalid', 'The access token is expired or has been revoked.', array( 'status' => 401 ) );
+				return new WP_Error( 'twdb_oauth_invalid', __( 'The access token is expired or has been revoked.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 			}
 			$user_id = TWDB_Settings::acting_user_id();
 			if ( ! $user_id ) {
-				return new WP_Error( 'twdb_no_user', 'No acting user is configured. Choose one in Settings > TW Divi Builder.', array( 'status' => 403 ) );
+				return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 			}
 			wp_set_current_user( $user_id );
 			TWDB_Audit_Log::$via   = 'oauth';
@@ -95,7 +95,7 @@ class TWDB_Auth {
 			$app_password = function_exists( 'rest_get_authenticated_app_password' ) ? rest_get_authenticated_app_password() : null;
 			if ( $app_password || $is_basic ) {
 				if ( empty( $settings['allow_app_passwords'] ) ) {
-					return new WP_Error( 'twdb_app_passwords_disabled', 'Application Passwords are disabled for this endpoint. Use a connector key or sign in with WordPress.', array( 'status' => 401 ) );
+					return new WP_Error( 'twdb_app_passwords_disabled', __( 'Application Passwords are disabled for this endpoint. Use a connector key or sign in with WordPress.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 				}
 				TWDB_Audit_Log::$via = 'app_password';
 			} else {
@@ -106,10 +106,10 @@ class TWDB_Auth {
 
 		if ( $is_basic ) {
 			self::record_failure();
-			return new WP_Error( 'twdb_invalid_basic', 'Invalid username or Application Password.', array( 'status' => 401 ) );
+			return new WP_Error( 'twdb_invalid_basic', __( 'Invalid username or Application Password.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 		}
 
-		return new WP_Error( 'twdb_auth_required', 'Authentication required. Sign in with WordPress (OAuth), or send a connector key as "Authorization: Bearer <key>", "X-TW-Divi-Key", or inside the address (.../mcp/<key>). Create keys in WP Admin > Settings > TW Divi Builder.', array( 'status' => 401 ) );
+		return new WP_Error( 'twdb_auth_required', __( 'Authentication required. Sign in with WordPress (OAuth), or send a connector key as "Authorization: Bearer <key>", "X-TW-Divi-Key", or inside the address (.../mcp/<key>). Create keys in WP Admin > Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 401 ) );
 	}
 
 	/**
@@ -128,11 +128,16 @@ class TWDB_Auth {
 			$label = 'Key: legacy key';
 		} else {
 			self::record_failure();
-			return new WP_Error( 'twdb_invalid_key', 'Invalid or revoked API key.', array( 'status' => $fail_status ) );
+			return new WP_Error( 'twdb_invalid_key', __( 'Invalid or revoked API key.', 'tw-divi-builder' ), array( 'status' => $fail_status ) );
 		}
 		$user_id = TWDB_Settings::acting_user_id();
 		if ( ! $user_id ) {
-			return new WP_Error( 'twdb_no_user', 'No acting user is configured. Choose one in Settings > TW Divi Builder.', array( 'status' => 403 ) );
+			return new WP_Error( 'twdb_no_user', __( 'No acting user is configured. Choose one in Settings > AI Site Builder.', 'tw-divi-builder' ), array( 'status' => 403 ) );
+		}
+		// A key is as strong as the administrator who created it: on a network, a key made by a site
+		// administrator must not act as a Super Admin (same rule as OAuth approvals).
+		if ( $rec && ! empty( $rec['by'] ) && ! TWDB_Settings::may_delegate( (int) $rec['by'], $user_id ) ) {
+			return new WP_Error( 'twdb_forbidden', __( 'This key was created by an administrator who may not let the AI act as the configured user (a network Super Admin). Choose a different "AI acts as user".', 'tw-divi-builder' ), array( 'status' => 403 ) );
 		}
 		wp_set_current_user( $user_id );
 		TWDB_Audit_Log::$via   = $via;
@@ -147,8 +152,11 @@ class TWDB_Auth {
 	 */
 	private static function check_capability() {
 		if ( ! current_user_can( self::MIN_CAPABILITY ) ) {
-			return new WP_Error( 'twdb_forbidden', 'The authenticated user cannot edit pages, so it cannot use the Divi builder tools.', array( 'status' => 403 ) );
+			return new WP_Error( 'twdb_forbidden', __( 'The authenticated user cannot edit pages, so it cannot use the Divi builder tools.', 'tw-divi-builder' ), array( 'status' => 403 ) );
 		}
+		// Whenever WordPress will filter what this request saves, give the filter canonical block markup so it
+		// cleans attribute values instead of breaking Divi modules.
+		add_filter( 'content_save_pre', array( 'TWDB_Markup', 'canonical_before_kses' ), 8 );
 		return true;
 	}
 

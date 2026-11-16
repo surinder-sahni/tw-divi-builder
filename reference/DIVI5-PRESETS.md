@@ -469,4 +469,4 @@ def make_section_style_preset(id, name, module_name, bg_color, padding="60px"):
 
 ---
 
-*DIVI5 Presets Skill — V0.7.3 | Builder Version 5.16.0 | Tech Webers MCP Builder for Divi 5*
+*DIVI5 Presets Skill — V0.7.3 | Builder Version 5.16.0 | AI Site Builder for Divi 5*

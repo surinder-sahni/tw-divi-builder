@@ -33,6 +33,10 @@ class TWDB_Divi {
 	 * @return array
 	 */
 	public static function status() {
+		static $cached = null;
+		if ( null !== $cached && did_action( 'after_setup_theme' ) ) {
+			return $cached;
+		}
 		$theme    = wp_get_theme();
 		$template = strtolower( (string) $theme->get_template() );
 		$product  = '';
@@ -53,13 +57,17 @@ class TWDB_Divi {
 		$active   = '' !== $product && ( function_exists( 'et_get_option' ) || defined( 'ET_BUILDER_VERSION' ) || defined( 'ET_CORE_VERSION' ) );
 		$is_divi5 = $active && ( defined( 'ET_BUILDER_5_DIR' ) || class_exists( '\ET\Builder\Packages\GlobalData\GlobalData' ) || ( '' !== $version && version_compare( $version, '5.0.0-alpha', '>=' ) ) );
 
-		return array(
+		$result = array(
 			'active'   => $active,
 			'is_divi5' => $is_divi5,
 			'product'  => $product,
 			'version'  => $version,
 			'theme'    => $theme->get( 'Name' ),
 		);
+		if ( did_action( 'after_setup_theme' ) ) {
+			$cached = $result; // Divi's constants are only final once the theme has loaded.
+		}
+		return $result;
 	}
 
 	/**
@@ -80,13 +88,13 @@ class TWDB_Divi {
 	public static function require_divi() {
 		$s = self::status();
 		if ( ! $s['active'] ) {
-			throw new TWDB_Tool_Error( 'divi_not_active', 'Divi is not active on this site. Activate the Divi 5 theme (or the Divi Builder plugin) to use this tool.' );
+			throw new TWDB_Tool_Error( 'divi_not_active', __( 'Divi is not active on this site. Activate the Divi 5 theme (or the Divi Builder plugin) to use this tool.', 'tw-divi-builder' ) );
 		}
 		if ( ! $s['is_divi5'] ) {
-			throw new TWDB_Tool_Error( 'divi4_detected', sprintf( 'This site runs %s %s, not Divi 5. These tools write Divi 5 data structures; update to Divi 5 first.', $s['product'], $s['version'] ) );
+			throw new TWDB_Tool_Error( 'divi4_detected', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'This site runs %1$s %2$s, not Divi 5. These tools write Divi 5 data structures; update to Divi 5 first.', 'tw-divi-builder' ), $s['product'], $s['version'] ) );
 		}
 		if ( ! function_exists( 'et_get_option' ) || ! function_exists( 'et_update_option' ) ) {
-			throw new TWDB_Tool_Error( 'divi_api_missing', 'Divi is active but its option API (et_get_option / et_update_option) is not loaded. This tool cannot run here.' );
+			throw new TWDB_Tool_Error( 'divi_api_missing', __( 'Divi is active but its option API (et_get_option / et_update_option) is not loaded. This tool cannot run here.', 'tw-divi-builder' ) );
 		}
 	}
 
@@ -200,7 +208,7 @@ class TWDB_Divi {
 			$after = self::all_global_colors();
 			foreach ( array_keys( $colors ) as $id ) {
 				if ( ! isset( $after[ $id ] ) ) {
-					throw new TWDB_Tool_Error( 'storage_failed', sprintf( 'Divi did not keep global color %s after saving. Check the result in the Visual Builder.', $id ) );
+					throw new TWDB_Tool_Error( 'storage_failed', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Divi did not keep global color %s after saving. Check the result in the Visual Builder.', 'tw-divi-builder' ), $id ) );
 				}
 			}
 			return;
@@ -311,7 +319,7 @@ class TWDB_Divi {
 			foreach ( $vars as $type => $items ) {
 				foreach ( (array) $items as $id => $unused ) {
 					if ( ! isset( $after[ $type ][ $id ] ) ) {
-						throw new TWDB_Tool_Error( 'storage_failed', sprintf( 'Divi did not keep global variable %s after saving. Check the result in the Visual Builder.', $id ) );
+						throw new TWDB_Tool_Error( 'storage_failed', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Divi did not keep global variable %s after saving. Check the result in the Visual Builder.', 'tw-divi-builder' ), $id ) );
 					}
 				}
 			}
