@@ -111,7 +111,7 @@ class TWDB_Tools_Modules {
 		if ( ! $blocks ) {
 			return array();
 		}
-		throw new TWDB_Tool_Error( 'invalid_arguments', 'This page is not a Divi 5 page wrapped in divi/placeholder, so module paths are not available. Use update_page instead.' );
+		throw new TWDB_Tool_Error( 'invalid_arguments', __( 'This page is not a Divi 5 page wrapped in divi/placeholder, so module paths are not available. Use update_page instead.', 'tw-divi-builder' ) );
 	}
 
 	/**
@@ -281,11 +281,11 @@ class TWDB_Tools_Modules {
 	private static function parse_snippet( $markup, $n ) {
 		$markup = trim( (string) $markup );
 		if ( 0 === strpos( $markup, TWDB_Markup::PLACEHOLDER_OPEN ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Op #%d: send module markup without the divi/placeholder wrapper.', $n ) );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%d: send module markup without the divi/placeholder wrapper.', 'tw-divi-builder' ), $n ) );
 		}
 		$v = TWDB_Markup::validate( $markup, false );
 		if ( ! $v['valid'] ) {
-			throw new TWDB_Tool_Error( 'invalid_markup', sprintf( 'Op #%d: the markup failed validation; nothing was saved.', $n ), $v );
+			throw new TWDB_Tool_Error( 'invalid_markup', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%d: the markup failed validation; nothing was saved.', 'tw-divi-builder' ), $n ), $v );
 		}
 		$blocks = array_values(
 			array_filter(
@@ -296,7 +296,7 @@ class TWDB_Tools_Modules {
 			)
 		);
 		if ( ! $blocks ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Op #%d: the markup contained no blocks.', $n ) );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%d: the markup contained no blocks.', 'tw-divi-builder' ), $n ) );
 		}
 		return $blocks;
 	}
@@ -338,12 +338,12 @@ class TWDB_Tools_Modules {
 
 			if ( in_array( $kind, array( 'edit', 'replace', 'delete', 'move' ), true ) ) {
 				if ( ! $path ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Op #%d (%s): "path" is required.', $num, $kind ) );
+					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%1$d (%2$s): "path" is required.', 'tw-divi-builder' ), $num, $kind ) );
 				}
 				$idx  = array_pop( $path );
 				$sibs = &self::siblings( $blocks, $path );
 				if ( null === $sibs || ! isset( $sibs[ $idx ] ) ) {
-					throw new TWDB_Tool_Error( 'not_found', sprintf( 'Op #%d (%s): no module at path [%s]. Call get_page_tree again.', $num, $kind, implode( ',', array_merge( $path, array( $idx ) ) ) ) );
+					throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%1$d (%2$s): no module at path [%3$s]. Call get_page_tree again.', 'tw-divi-builder' ), $num, $kind, implode( ',', array_merge( $path, array( $idx ) ) ) ) );
 				}
 				if ( 'edit' === $kind ) {
 					$sibs[ $idx ]['attrs'] = self::merge_attrs( (array) $sibs[ $idx ]['attrs'], isset( $op['attrs'] ) ? (array) $op['attrs'] : array() );
@@ -357,7 +357,7 @@ class TWDB_Tools_Modules {
 						$to   = array_map( 'intval', (array) ( isset( $op['to_parent'] ) ? $op['to_parent'] : array() ) );
 						$dest = &self::siblings( $blocks, $to );
 						if ( null === $dest ) {
-							throw new TWDB_Tool_Error( 'not_found', sprintf( 'Op #%d (move): destination parent does not exist.', $num ) );
+							throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%d (move): destination parent does not exist.', 'tw-divi-builder' ), $num ) );
 						}
 						$at = isset( $op['index'] ) ? max( 0, min( (int) $op['index'], count( $dest ) ) ) : count( $dest );
 						array_splice( $dest, $at, 0, array( $node ) );
@@ -370,20 +370,20 @@ class TWDB_Tools_Modules {
 				$to     = array_map( 'intval', (array) ( isset( $op['parent'] ) ? $op['parent'] : array() ) );
 				$sibs   = &self::siblings( $blocks, $to );
 				if ( null === $sibs ) {
-					throw new TWDB_Tool_Error( 'not_found', sprintf( 'Op #%d (add): parent path does not exist.', $num ) );
+					throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%d (add): parent path does not exist.', 'tw-divi-builder' ), $num ) );
 				}
 				$at = isset( $op['index'] ) ? max( 0, min( (int) $op['index'], count( $sibs ) ) ) : count( $sibs );
 				array_splice( $sibs, $at, 0, $parsed );
 				unset( $sibs );
 			} else {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Op #%d: unknown op "%s".', $num, $kind ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Op #%1$d: unknown op "%2$s".', 'tw-divi-builder' ), $num, $kind ) );
 			}
 		}
 
 		$markup = TWDB_Code_Policy::clean_markup( self::to_markup( $blocks ), (string) $post->post_content );
 		$v      = TWDB_Markup::validate( $markup, true );
 		if ( ! $v['valid'] ) {
-			throw new TWDB_Tool_Error( 'invalid_markup', 'The edited page failed validation; nothing was saved.', $v );
+			throw new TWDB_Tool_Error( 'invalid_markup', __( 'The edited page failed validation; nothing was saved.', 'tw-divi-builder' ), $v );
 		}
 
 		$backup_id = TWDB_Backups::backup_post( $post->ID, 'before edit_page_modules (' . count( $ops ) . ' op(s))' );
@@ -403,7 +403,7 @@ class TWDB_Tools_Modules {
 		return array_merge(
 			TWDB_Tools_Pages::summary( $fresh ),
 			array(
-				'message'     => sprintf( 'Applied %d edit(s) to %s #%d. Restore point #%d.', count( $ops ), $fresh->post_type, $fresh->ID, $backup_id ),
+				'message'     => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Applied %1$d edit(s) to %2$s #%3$d. Restore point #%4$d.', 'tw-divi-builder' ), count( $ops ), $fresh->post_type, $fresh->ID, $backup_id ),
 				'backup_id'   => $backup_id,
 				'builder_url' => TWDB_Tools_Pages::builder_url( $fresh->ID ),
 				'preview_url' => TWDB_Frontend::preview_url( $fresh->ID ),

@@ -11,3 +11,7 @@
 /RELEASE-REPORT-1.4.3.md
 /RELEASE-REPORT-1.4.4.md
 /RELEASE-REPORT-1.4.5.md
+/bin
+/dist
+/RELEASE-REPORT-1.4.6.md
+/.gitignore

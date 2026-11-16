@@ -111,11 +111,11 @@ class TWDB_Tools_Cache {
 		}
 		$notes = array();
 		if ( ! TWDB_Divi::available() ) {
-			$notes[] = 'Divi is not active, so only WordPress / page caches were cleared.';
+			$notes[] = __( 'Divi is not active, so only WordPress / page caches were cleared.', 'tw-divi-builder' );
 		}
 		$cleared = implode( ', ', array_merge( $divi, $page ) );
 		return array(
-			'message'     => sprintf( 'Cleared caches%s: %s.', $post_id ? ' for #' . $post_id : '', '' !== $cleared ? $cleared : 'nothing to clear' ),
+			'message'     => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Cleared caches%1$s: %2$s.', 'tw-divi-builder' ), $post_id ? ' for #' . $post_id : '', '' !== $cleared ? $cleared : 'nothing to clear' ),
 			'divi'        => $divi,
 			'page_caches' => $page,
 			'notes'       => $notes,

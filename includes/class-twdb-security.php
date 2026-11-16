@@ -263,14 +263,14 @@ class TWDB_Security {
 	public static function check_url( $url, $https = false ) {
 		$p = wp_parse_url( (string) $url );
 		if ( ! is_array( $p ) || empty( $p['scheme'] ) || empty( $p['host'] ) ) {
-			return new WP_Error( 'twdb_unsafe_url', 'The URL is not a valid absolute address.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'The URL is not a valid absolute address.', 'tw-divi-builder' ) );
 		}
 		$scheme = strtolower( $p['scheme'] );
 		if ( ! in_array( $scheme, $https ? array( 'https' ) : array( 'http', 'https' ), true ) ) {
-			return new WP_Error( 'twdb_unsafe_url', $https ? 'Only https addresses are allowed.' : 'Only http and https addresses are allowed.' );
+			return new WP_Error( 'twdb_unsafe_url', $https ? __( 'Only https addresses are allowed.', 'tw-divi-builder' ) : __( 'Only http and https addresses are allowed.', 'tw-divi-builder' ) );
 		}
 		if ( isset( $p['user'] ) || isset( $p['pass'] ) ) {
-			return new WP_Error( 'twdb_unsafe_url', 'Addresses with a user name or password are not allowed.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'Addresses with a user name or password are not allowed.', 'tw-divi-builder' ) );
 		}
 		$port = isset( $p['port'] ) ? (int) $p['port'] : ( 'https' === $scheme ? 443 : 80 );
 		/**
@@ -280,23 +280,23 @@ class TWDB_Security {
 		 */
 		$ports = (array) apply_filters( 'twdb_allowed_fetch_ports', array( 80, 443, 8080, 8443 ) );
 		if ( ! in_array( $port, array_map( 'intval', $ports ), true ) ) {
-			return new WP_Error( 'twdb_unsafe_url', 'That port is not allowed.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'That port is not allowed.', 'tw-divi-builder' ) );
 		}
 		$host = strtolower( trim( $p['host'], '[]' ) );
 		$host = rtrim( $host, '.' );
 		if ( 'localhost' === $host || '.localhost' === substr( $host, -10 ) ) {
-			return new WP_Error( 'twdb_unsafe_url', 'Internal addresses are not allowed.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'Internal addresses are not allowed.', 'tw-divi-builder' ) );
 		}
 		if ( '' === $host || strlen( $host ) > 253 ) {
-			return new WP_Error( 'twdb_unsafe_url', 'The host name is not valid.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'The host name is not valid.', 'tw-divi-builder' ) );
 		}
 		$ips = self::resolve( $host );
 		if ( ! $ips ) {
-			return new WP_Error( 'twdb_unsafe_url', 'The host name could not be resolved.' );
+			return new WP_Error( 'twdb_unsafe_url', __( 'The host name could not be resolved.', 'tw-divi-builder' ) );
 		}
 		foreach ( $ips as $ip ) {
 			if ( ! self::is_public_ip( $ip ) ) {
-				return new WP_Error( 'twdb_unsafe_url', 'The address points to a private, local or reserved network, which is not allowed.' );
+				return new WP_Error( 'twdb_unsafe_url', __( 'The address points to a private, local or reserved network, which is not allowed.', 'tw-divi-builder' ) );
 			}
 		}
 		// Prefer IPv4 for the pin: some hosts lack IPv6 routing.
@@ -437,10 +437,10 @@ class TWDB_Security {
 				 * @param string $url   URL.
 				 */
 				if ( ! apply_filters( 'twdb_allow_proxied_fetch', false, $url ) ) {
-					return new WP_Error( 'twdb_unpinnable', 'This site sends HTTP requests through a proxy, so the destination address cannot be pinned; the fetch was refused for safety.' );
+					return new WP_Error( 'twdb_unpinnable', __( 'This site sends HTTP requests through a proxy, so the destination address cannot be pinned; the fetch was refused for safety.', 'tw-divi-builder' ) );
 				}
 			} elseif ( $is_https && ! self::curl_transport( true ) ) {
-				return new WP_Error( 'twdb_unpinnable', 'This server has no cURL with TLS support, so an HTTPS download cannot be pinned to the checked address; the fetch was refused for safety.' );
+				return new WP_Error( 'twdb_unpinnable', __( 'This server has no cURL with TLS support, so an HTTPS download cannot be pinned to the checked address; the fetch was refused for safety.', 'tw-divi-builder' ) );
 			}
 
 			$key                = self::pin_key( $url );
@@ -467,7 +467,7 @@ class TWDB_Security {
 				if ( ! empty( $args['filename'] ) && file_exists( $args['filename'] ) ) {
 					wp_delete_file( $args['filename'] );
 				}
-				return new WP_Error( 'twdb_unpinned', 'The HTTP transport did not connect to the checked address, so its response was discarded for safety.' );
+				return new WP_Error( 'twdb_unpinned', __( 'The HTTP transport did not connect to the checked address, so its response was discarded for safety.', 'tw-divi-builder' ) );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $res );
 			if ( $code >= 300 && $code < 400 && in_array( $code, array( 301, 302, 303, 307, 308 ), true ) ) {
@@ -479,7 +479,7 @@ class TWDB_Security {
 					if ( ! empty( $args['filename'] ) && file_exists( $args['filename'] ) ) {
 						wp_delete_file( $args['filename'] );
 					}
-					return new WP_Error( 'twdb_too_many_redirects', 'Too many redirects.' );
+					return new WP_Error( 'twdb_too_many_redirects', __( 'Too many redirects.', 'tw-divi-builder' ) );
 				}
 				$url = WP_Http::make_absolute_url( $loc, $url );
 				continue;
@@ -504,7 +504,7 @@ class TWDB_Security {
 		}
 		$tmp = wp_tempnam( (string) wp_parse_url( $url, PHP_URL_PATH ) );
 		if ( ! $tmp ) {
-			return new WP_Error( 'twdb_tmp', 'Could not create a temporary file.' );
+			return new WP_Error( 'twdb_tmp', __( 'Could not create a temporary file.', 'tw-divi-builder' ) );
 		}
 		$res = self::safe_get(
 			$url,
@@ -524,12 +524,12 @@ class TWDB_Security {
 		$code = (int) wp_remote_retrieve_response_code( $res );
 		if ( 200 !== $code ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'twdb_http', sprintf( 'The server answered HTTP %d.', $code ) );
+			return new WP_Error( 'twdb_http', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'The server answered HTTP %d.', 'tw-divi-builder' ), $code ) );
 		}
 		clearstatcache( true, $tmp );
 		if ( filesize( $tmp ) > $max_bytes ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'twdb_too_large', 'The file is larger than ' . size_format( $max_bytes ) . '.' );
+			return new WP_Error( 'twdb_too_large', sprintf( /* translators: %s: maximum file size, e.g. 10 MB. */ __( 'The file is larger than %s.', 'tw-divi-builder' ), size_format( $max_bytes ) ) );
 		}
 		return $tmp;
 	}

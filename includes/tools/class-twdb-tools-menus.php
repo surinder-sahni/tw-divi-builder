@@ -152,15 +152,15 @@ class TWDB_Tools_Menus {
 	 */
 	private static function check_items( $items, $depth, &$count ) {
 		if ( $depth > 3 ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Menus may nest at most 3 levels.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Menus may nest at most 3 levels.', 'tw-divi-builder' ) );
 		}
 		foreach ( $items as $n => $it ) {
 			++$count;
 			if ( $count > self::MAX_ITEMS ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Too many menu items.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Too many menu items.', 'tw-divi-builder' ) );
 			}
 			if ( ! is_array( $it ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Each menu item must be an object.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Each menu item must be an object.', 'tw-divi-builder' ) );
 			}
 			$targets = array_intersect(
 				array_keys(
@@ -174,22 +174,22 @@ class TWDB_Tools_Menus {
 				array( 'page_id', 'post_id', 'category_id', 'url' )
 			);
 			if ( 1 !== count( $targets ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Menu item %d needs exactly one of page_id, post_id, category_id or url.', $n + 1 ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Menu item %d needs exactly one of page_id, post_id, category_id or url.', 'tw-divi-builder' ), $n + 1 ) );
 			}
 			$t = reset( $targets );
 			if ( in_array( $t, array( 'page_id', 'post_id' ), true ) ) {
 				$p = get_post( (int) $it[ $t ] );
 				if ( ! $p || 'trash' === $p->post_status ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Menu item %d: post %d not found.', $n + 1, (int) $it[ $t ] ) );
+					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Menu item %1$d: post %2$d not found.', 'tw-divi-builder' ), $n + 1, (int) $it[ $t ] ) );
 				}
 			} elseif ( 'category_id' === $t && ! term_exists( (int) $it['category_id'], 'category' ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Menu item %d: category not found.', $n + 1 ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Menu item %d: category not found.', 'tw-divi-builder' ), $n + 1 ) );
 			} elseif ( 'url' === $t && '' === esc_url_raw( (string) $it['url'] ) && '#' !== $it['url'] ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Menu item %d: invalid url.', $n + 1 ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Menu item %d: invalid url.', 'tw-divi-builder' ), $n + 1 ) );
 			}
 			if ( ! empty( $it['children'] ) ) {
 				if ( ! is_array( $it['children'] ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'children must be an array.' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', __( 'children must be an array.', 'tw-divi-builder' ) );
 				}
 				self::check_items( $it['children'], $depth + 1, $count );
 			}
@@ -262,7 +262,7 @@ class TWDB_Tools_Menus {
 			$registered = get_registered_nav_menus();
 			foreach ( $args['locations'] as $loc ) {
 				if ( ! isset( $registered[ $loc ] ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'Unknown menu location "' . $loc . '". Registered: ' . ( $registered ? implode( ', ', array_keys( $registered ) ) : '(none - the active theme registers no locations)' ) . '.' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: 1: requested menu location, 2: registered locations. */ __( 'Unknown menu location "%1$s". Registered: %2$s.', 'tw-divi-builder' ), $loc, $registered ? implode( ', ', array_keys( $registered ) ) : __( '(none - the active theme registers no locations)', 'tw-divi-builder' ) ) );
 				}
 			}
 		}
@@ -271,7 +271,7 @@ class TWDB_Tools_Menus {
 		if ( ! empty( $args['menu_id'] ) ) {
 			$menu = wp_get_nav_menu_object( (int) $args['menu_id'] );
 			if ( ! $menu ) {
-				throw new TWDB_Tool_Error( 'not_found', 'No menu with id ' . (int) $args['menu_id'] . '.' );
+				throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %d: menu id. */ __( 'No menu with id %d.', 'tw-divi-builder' ), (int) $args['menu_id'] ) );
 			}
 			if ( ! empty( $args['name'] ) && $args['name'] !== $menu->name ) {
 				$r = wp_update_nav_menu_object( $menu->term_id, array( 'menu-name' => sanitize_text_field( $args['name'] ) ) );
@@ -292,7 +292,7 @@ class TWDB_Tools_Menus {
 				$created = true;
 			}
 		} else {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Provide menu_id or name.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Provide menu_id or name.', 'tw-divi-builder' ) );
 		}
 
 		$previous = self::items_tree( $menu_id );
@@ -319,7 +319,7 @@ class TWDB_Tools_Menus {
 		}
 		$menu = wp_get_nav_menu_object( $menu_id );
 		return array(
-			'message'        => sprintf( '%s menu #%d "%s" (%d item(s) added%s).', $created ? 'Created' : 'Updated', $menu_id, $menu->name, $added, ! empty( $args['locations'] ) ? ', assigned to ' . implode( ', ', $args['locations'] ) : '' ),
+			'message'        => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%1$s menu #%2$d "%3$s" (%4$d item(s) added%5$s).', 'tw-divi-builder' ), $created ? 'Created' : 'Updated', $menu_id, $menu->name, $added, ! empty( $args['locations'] ) ? ', assigned to ' . implode( ', ', $args['locations'] ) : '' ),
 			'menu_id'        => $menu_id,
 			'name'           => $menu->name,
 			'items'          => self::items_tree( $menu_id ),

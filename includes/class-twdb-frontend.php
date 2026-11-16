@@ -65,19 +65,33 @@ class TWDB_Frontend {
 	}
 
 	/**
-	 * Print plugin CSS (site-wide) and, when Divi is not active, per-page CSS.
+	 * Print plugin CSS (site-wide) and, when Divi is not active, per-page CSS. It goes through WordPress's style
+	 * API (a registered handle with inline CSS) and is printed late in <head> so it overrides theme styles, as
+	 * before.
 	 */
 	public static function print_css() {
 		$css = (string) get_option( 'twdb_custom_css', '' );
 		if ( '' !== trim( $css ) ) {
-			echo "<style id=\"twdb-custom-css\">\n" . self::safe_css( $css ) . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS sanitised by safe_css().
+			self::print_inline_style( 'twdb-custom-css', $css );
 		}
 		if ( is_singular() && ! TWDB_Divi::available() ) {
 			$page_css = (string) get_post_meta( get_queried_object_id(), '_et_pb_custom_css', true );
 			if ( '' !== trim( $page_css ) ) {
-				echo "<style id=\"twdb-page-css\">\n" . self::safe_css( $page_css ) . "\n</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS sanitised by safe_css().
+				self::print_inline_style( 'twdb-page-css', $page_css );
 			}
 		}
+	}
+
+	/**
+	 * Register a style handle without a file, attach the CSS to it and print it now.
+	 *
+	 * @param string $handle Handle.
+	 * @param string $css    CSS.
+	 */
+	private static function print_inline_style( $handle, $css ) {
+		wp_register_style( $handle, false, array(), TWDB_VERSION );
+		wp_add_inline_style( $handle, self::safe_css( $css ) );
+		wp_print_styles( $handle );
 	}
 
 	/**

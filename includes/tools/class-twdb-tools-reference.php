@@ -170,7 +170,7 @@ class TWDB_Tools_Reference {
 			}
 		} else {
 			if ( ! isset( $topics[ $topic ] ) ) {
-				throw new TWDB_Tool_Error( 'invalid_topic', 'Unknown topic. Call with topic "index".' );
+				throw new TWDB_Tool_Error( 'invalid_topic', __( 'Unknown topic. Call with topic "index".', 'tw-divi-builder' ) );
 			}
 			$doc  = self::read( $topics[ $topic ][0] );
 			$text = '' === $search ? $doc : implode( "\n\n", self::sections_matching( $doc, $search ) );

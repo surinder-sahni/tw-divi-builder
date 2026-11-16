@@ -53,7 +53,7 @@ class TWDB_Code_Policy {
 	 * @param string $what What was removed.
 	 */
 	private static function note( $what ) {
-		self::$notes[] = 'Removed ' . $what . ': this site does not let AI clients add scripts, iframes, embeds, event handlers or executable URLs. Use native Divi modules (e.g. divi/video for videos, divi/map for maps).';
+		self::$notes[] = sprintf( /* translators: %s: what was removed, e.g. "an executable URL". */ __( 'Removed %s: this site does not let AI clients add scripts, iframes, embeds, event handlers or executable URLs. Use native Divi modules (e.g. divi/video for videos, divi/map for maps).', 'tw-divi-builder' ), $what );
 	}
 
 	/* -------------------- Allowed HTML -------------------- */
@@ -254,15 +254,15 @@ class TWDB_Code_Policy {
 				return strtolower( (string) preg_replace( '/[\s\/]+/', '', wp_kses_normalize_entities( $h ) ) );
 			};
 			if ( $shape( $v ) !== $shape( $clean ) ) {
-				self::note( 'HTML that is not allowed' );
+				self::note( __( 'HTML that is not allowed', 'tw-divi-builder' ) );
 			}
 			$v = $clean;
 		} elseif ( self::has_executable_url( $v, (bool) preg_match( '/(url|href|src|link|image|action|background)$/i', (string) $key ) ) ) {
-			self::note( 'an executable URL' );
+			self::note( __( 'an executable URL', 'tw-divi-builder' ) );
 			return '';
 		}
 		if ( self::has_executable_css( $v ) ) {
-			self::note( 'script-like CSS' );
+			self::note( __( 'script-like CSS', 'tw-divi-builder' ) );
 			$v = (string) preg_replace( '/\bexpression\s*\(|\bbehavior\s*:|-moz-binding\s*:|(?:java|vb)script\s*:/i', 'blocked-', $v );
 		}
 		return $v;
@@ -336,14 +336,14 @@ class TWDB_Code_Policy {
 			if ( is_array( $v ) && isset( $v['name'] ) && is_string( $v['name'] ) && preg_match( '/^\s*(on[a-z]+|srcdoc|formaction)\s*$/i', $v['name'] ) ) {
 				$kept = isset( $v['value'] ) && is_string( $v['value'] ) && self::keep( $known, null === $sub ? null : $sub . '/name', $v['name'] ) && self::keep( $known, null === $sub ? null : $sub . '/value', $v['value'] );
 				if ( ! $kept ) {
-					self::note( 'an event-handler attribute (' . sanitize_key( $v['name'] ) . ')' );
+					self::note( sprintf( /* translators: %s: attribute name. */ __( 'an event-handler attribute (%s)', 'tw-divi-builder' ), sanitize_key( $v['name'] ) ) );
 					unset( $value[ $k ] );
 				}
 				continue;
 			}
 			if ( is_string( $k ) && preg_match( '/^on[a-z]+$/i', $k ) && is_string( $v ) ) {
 				if ( ! self::keep( $known, $sub, $v ) ) {
-					self::note( 'an event-handler attribute (' . sanitize_key( $k ) . ')' );
+					self::note( sprintf( /* translators: %s: attribute name. */ __( 'an event-handler attribute (%s)', 'tw-divi-builder' ), sanitize_key( $k ) ) );
 					unset( $value[ $k ] );
 				}
 				continue;
@@ -483,7 +483,7 @@ class TWDB_Code_Policy {
 		// Final check, independent of the per-value rules: the result may not contain more executable
 		// constructs than the stored content already had. Refuse the save rather than store new code.
 		if ( self::executable_count( $out ) > self::executable_count( (string) $old ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'The content still contained executable code (scripts, embeds or event handlers) after cleaning, so nothing was saved. Remove the code and try again.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'The content still contained executable code (scripts, embeds or event handlers) after cleaning, so nothing was saved. Remove the code and try again.', 'tw-divi-builder' ) );
 		}
 		return $out;
 	}
@@ -508,7 +508,7 @@ class TWDB_Code_Policy {
 	 */
 	public static function assert_css( $css ) {
 		if ( self::has_executable_css( (string) $css ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'CSS must not contain expression(), behavior:, -moz-binding or javascript:/vbscript: URLs. Nothing was saved.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'CSS must not contain expression(), behavior:, -moz-binding or javascript:/vbscript: URLs. Nothing was saved.', 'tw-divi-builder' ) );
 		}
 	}
 }

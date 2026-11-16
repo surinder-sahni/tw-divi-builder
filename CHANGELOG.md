@@ -2,6 +2,15 @@
 
 All notable changes to Tech Webers MCP Builder for Divi 5.
 
+## 1.4.6
+
+* Security (REST): the MCP endpoint, the address-key endpoint and the `/tools` routes no longer use `permission_callback => __return_true`. Authentication (connector key, OAuth access token, Application Password, or cookie + REST nonce) and the acting-user checks run in a real permission callback. A rejected MCP request is still answered with the same JSON-RPC error body and `WWW-Authenticate` header, so "Sign in with WordPress" discovery is unchanged; `GET` still answers 405.
+* i18n: about 210 error, warning, validation and status messages returned to administrators and AI clients (tool errors, authentication and OAuth errors, the markup validator, code-policy notices, download and URL checks, success messages) are wrapped in translation functions with translators comments and numbered placeholders.
+* Admin: the settings screen has no inline `style` attributes and no inline `onclick` handlers. Styling is in `assets/twdb-admin.css`; confirmations use `data-twdb-confirm` handled by `assets/twdb-admin.js` (both loaded only on the plugin's screen).
+* Front end: site and page custom CSS is printed through WordPress's style API (`wp_add_inline_style`) instead of an echoed `<style>` tag, still late in `<head>`.
+* Licensing: `license.txt` with the full GPL-2.0 text. The exact Elegant Themes trademark notice is in `readme.txt`, `README.md`, `NOTICE.txt` and `THIRD-PARTY-NOTICES.txt`.
+* Developers: `bin/build-zip.sh` builds `dist/tw-divi-builder-<version>.zip` from git, honouring `.distignore`, checking that the version numbers agree and refusing hidden or development files. GitHub Actions CI (`.github/workflows/ci.yml`): PHP 7.4-8.4 syntax and unit tests, PHPCS, WordPress 6.0 / latest integration tests, and the zip as a build artifact. New tests R1 (permission callbacks) and R2 (translatable messages).
+
 ## 1.4.5
 
 * Fix (mbstring): the 10 `mb_substr()` calls in connector keys, the activity log, restore points, OAuth client registration, the module tree and diagnostics now use `TWDB_Text::substr()`, a character-based UTF-8 helper that needs no PHP extension. Limits are unchanged (key names 60, activity actor 120, summary 300, target 80, argument preview 60 and arguments 600, restore point titles 180, client names 80, module labels 80, diagnostic details 500 characters). Results equal `mb_substr( ..., 'UTF-8' )` on valid UTF-8, including negative offsets and lengths; invalid bytes count as one character and are left out of the result. Before, these calls relied on WordPress's own `mb_substr()` fallback when mbstring was missing. New `TWDB_Text::length()`.

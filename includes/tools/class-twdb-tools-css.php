@@ -86,13 +86,13 @@ class TWDB_Tools_CSS {
 	private static function clean( $css ) {
 		$css = (string) $css;
 		if ( strlen( $css ) > self::MAX_CSS ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'CSS is too large (max 300 KB).' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'CSS is too large (max 300 KB).', 'tw-divi-builder' ) );
 		}
 		$css = trim( preg_replace( '#^\s*<style[^>]*>|</style>\s*$#i', '', trim( $css ) ) );
 		TWDB_Code_Policy::assert_css( $css );
 		$clean = trim( TWDB_Frontend::safe_css( $css ) );
 		if ( $clean !== $css ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'CSS must not contain HTML tags (<script>, <style> inside the CSS, etc.). Send plain CSS only. Nothing was saved.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'CSS must not contain HTML tags (<script>, <style> inside the CSS, etc.). Send plain CSS only. Nothing was saved.', 'tw-divi-builder' ) );
 		}
 		return $clean;
 	}
@@ -158,7 +158,7 @@ class TWDB_Tools_CSS {
 		}
 		TWDB_Tools_Cache::purge_page_caches();
 		return array(
-			'message'   => sprintf( 'Saved %s CSS (%s, %d chars). Restore point #%d.', $target, $append ? 'appended' : 'replaced', strlen( $new ), $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Saved %1$s CSS (%2$s, %3$d chars). Restore point #%4$d.', 'tw-divi-builder' ), $target, $append ? 'appended' : 'replaced', strlen( $new ), $backup ),
 			'target'    => $target,
 			'length'    => strlen( $new ),
 			'backup_id' => $backup,
@@ -184,7 +184,7 @@ class TWDB_Tools_CSS {
 		}
 		TWDB_Divi::clear_cache( $post->ID );
 		return array(
-			'message'   => sprintf( 'Saved page CSS for #%d (%d chars). Restore point #%d.', $post->ID, strlen( $new ), $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Saved page CSS for #%1$d (%2$d chars). Restore point #%3$d.', 'tw-divi-builder' ), $post->ID, strlen( $new ), $backup ),
 			'page_id'   => $post->ID,
 			'length'    => strlen( $new ),
 			'backup_id' => $backup,

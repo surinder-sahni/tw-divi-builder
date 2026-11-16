@@ -119,7 +119,7 @@ class TWDB_OAuth_Consent {
 				$p,
 				array(
 					'error'             => 'unsupported_response_type',
-					'error_description' => 'Only response_type=code is supported.',
+					'error_description' => __( 'Only response_type=code is supported.', 'tw-divi-builder' ),
 				)
 			);
 		}
@@ -128,7 +128,7 @@ class TWDB_OAuth_Consent {
 				$p,
 				array(
 					'error'             => 'invalid_request',
-					'error_description' => 'PKCE is required, with code_challenge_method=S256.',
+					'error_description' => __( 'PKCE is required, with code_challenge_method=S256.', 'tw-divi-builder' ),
 				)
 			);
 		}
@@ -145,7 +145,7 @@ class TWDB_OAuth_Consent {
 				$p,
 				array(
 					'error'             => 'access_denied',
-					'error_description' => 'The administrator declined the connection.',
+					'error_description' => __( 'The administrator declined the connection.', 'tw-divi-builder' ),
 				)
 			);
 		}

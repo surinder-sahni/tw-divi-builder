@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,9 +95,15 @@ Settings, key hashes, connections, history, restore points and the plugin's own 
 
 Developed by Deepak Juneja, Tech Webers - https://www.techwebers.com/
 
-Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
+Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a registered trademark of Elegant Themes, Inc. This website is not affiliated with nor endorsed by Elegant Themes.
 
 == Changelog ==
+
+= 1.4.6 =
+* Security: every REST route now authenticates in its permission_callback; responses are unchanged.
+* i18n: error, warning and status messages sent to users and AI clients are translatable.
+* Admin: no inline styles or inline JavaScript on the settings screen.
+* Added license.txt (GPL-2.0) and the Elegant Themes trademark notice.
 
 = 1.4.5 =
 * Fix: the plugin no longer calls mbstring functions. Names, labels and log entries are shortened by characters with a built-in UTF-8 helper, so multibyte text is never split, with or without mbstring.
@@ -118,11 +124,11 @@ Earlier versions: CHANGELOG.md.
 
 == Upgrade Notice ==
 
+= 1.4.6 =
+Review-readiness release: stricter REST permission checks, translatable messages, no inline admin code. No settings change.
+
 = 1.4.5 =
 Works the same with or without the PHP mbstring extension. No settings change.
 
 = 1.4.4 =
 UTF-8 safe paging, stricter protection against copied or duplicated code, and an upgrade fix for network sub-sites. Settings and keys are kept.
-
-= 1.4.3 =
-AI clients can no longer add scripts, iframes or other executable code; existing content is kept. New installations do not accept keys inside the connector address.

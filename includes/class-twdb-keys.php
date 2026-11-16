@@ -59,7 +59,7 @@ class TWDB_Keys {
 	public static function create( $name ) {
 		$keys = self::all();
 		if ( count( $keys ) >= self::MAX ) {
-			return new WP_Error( 'twdb_too_many_keys', 'This site already has the maximum number of keys. Revoke one first.' );
+			return new WP_Error( 'twdb_too_many_keys', __( 'This site already has the maximum number of keys. Revoke one first.', 'tw-divi-builder' ) );
 		}
 		$name = trim( TWDB_Text::substr( sanitize_text_field( (string) $name ), 0, 60 ) );
 		if ( '' === $name ) {

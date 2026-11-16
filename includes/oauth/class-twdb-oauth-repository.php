@@ -79,7 +79,7 @@ class TWDB_OAuth_Repository {
 	 */
 	public static function transaction( callable $work ) {
 		if ( ! TWDB_Security::lock( self::LOCK ) ) {
-			return new WP_Error( 'twdb_busy', 'The sign-in service is busy. Please retry in a moment.' );
+			return new WP_Error( 'twdb_busy', __( 'The sign-in service is busy. Please retry in a moment.', 'tw-divi-builder' ) );
 		}
 		try {
 			$before = array();

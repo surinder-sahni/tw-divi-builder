@@ -9,7 +9,7 @@ Please report security issues privately to Tech Webers through https://www.techw
 not in public forums. Include the plugin version, steps to reproduce and the impact. We aim to reply within
 7 days.
 
-## Security model (version 1.4.5)
+## Security model (version 1.4.6)
 
 - **Authentication:** Sign in with WordPress (OAuth 2.1, PKCE S256 only, administrator approval, rotating
   refresh tokens with reuse detection), connector keys (shown once, stored as HMAC-SHA256, revocable one by

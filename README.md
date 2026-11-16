@@ -104,8 +104,14 @@ Tools that error return MCP results with `isError: true` and a JSON body `{"erro
 - AI clients cannot add executable code: scripts, iframes, embeds, event handlers, javascript:/data: URLs and script-like CSS are removed on the server before saving; unchanged existing content is kept.
 - Draft previews use signed links that expire after 1 hour and are sent with `noindex`.
 
+## Development
+
+- **Build the installable zip:** `bin/build-zip.sh` creates `dist/tw-divi-builder-<version>.zip` from the last commit. It contains only the `tw-divi-builder/` folder; everything in `.distignore` (tests, reports, CI, build tools) is left out. It stops if the plugin header, `TWDB_VERSION` and the readme `Stable tag` disagree, and never overwrites an existing zip unless you pass `--force`.
+- **Tests:** `tests/run-dev-tests.sh` (see the comments at the top for the environment variables). `php tests/unit/text-test.php` runs without WordPress.
+- **CI:** `.github/workflows/ci.yml` runs syntax and unit tests on PHP 7.4-8.4, PHPCS (WordPress-Extra + PHPCompatibilityWP), the security and WooCommerce-module suites on WordPress 6.0 and the latest WordPress, and attaches the built zip to each run.
+
 ## Credits
 
 Developed by **Deepak Juneja**, Tech Webers - [www.techwebers.com](https://www.techwebers.com/).
 
-Bundled third-party code and documents, and their licences, are listed in `THIRD-PARTY-NOTICES.txt`. Divi is a trademark of Elegant Themes; this plugin is not affiliated with Elegant Themes.
+Bundled third-party code and documents, and their licences, are listed in `THIRD-PARTY-NOTICES.txt`. Divi is a registered trademark of Elegant Themes, Inc. This website is not affiliated with nor endorsed by Elegant Themes.

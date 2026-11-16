@@ -42,17 +42,25 @@ class TWDB_MCP_Server {
 	}
 
 	/**
-	 * Register routes. Authentication is enforced inside each handler so the
-	 * endpoint can answer with proper JSON-RPC errors and WWW-Authenticate.
+	 * The authentication result of the request being served: array( WP_REST_Request, true|WP_Error ).
+	 *
+	 * @var array|null
+	 */
+	private static $authed = null;
+
+	/**
+	 * Register routes. Every route authenticates in its permission_callback. A failed MCP request is then
+	 * answered as a JSON-RPC error with WWW-Authenticate (see auth_error_filter()), exactly as clients expect.
 	 */
 	public static function register_routes() {
+		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'auth_error_filter' ), 10, 3 );
 		register_rest_route(
 			TWDB_REST_NS,
 			'/mcp',
 			array(
 				'methods'             => array( 'GET', 'POST', 'DELETE' ),
 				'callback'            => array( __CLASS__, 'handle' ),
-				'permission_callback' => '__return_true', // Auth is checked in handle() (API key / app password / cookie+nonce).
+				'permission_callback' => array( __CLASS__, 'permission' ),
 			)
 		);
 		// The same endpoint with a connector key inside the address, for apps that have no header field (claude.ai).
@@ -62,7 +70,7 @@ class TWDB_MCP_Server {
 			array(
 				'methods'             => array( 'GET', 'POST', 'DELETE' ),
 				'callback'            => array( __CLASS__, 'handle' ),
-				'permission_callback' => '__return_true', // Auth is checked in handle().
+				'permission_callback' => array( __CLASS__, 'permission' ),
 			)
 		);
 		register_rest_route(
@@ -71,7 +79,7 @@ class TWDB_MCP_Server {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( __CLASS__, 'rest_list' ),
-				'permission_callback' => '__return_true', // Auth is checked in the callback.
+				'permission_callback' => array( __CLASS__, 'permission' ),
 			)
 		);
 		register_rest_route(
@@ -80,9 +88,80 @@ class TWDB_MCP_Server {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( __CLASS__, 'rest_call' ),
-				'permission_callback' => '__return_true', // Auth is checked in the callback.
+				'permission_callback' => array( __CLASS__, 'permission' ),
 			)
 		);
+	}
+
+	/**
+	 * permission_callback for every route: authenticates the request (connector key, OAuth access token,
+	 * Application Password, or logged-in cookie + REST nonce) and checks that the acting user may use the tools.
+	 * A non-POST request to the MCP endpoint is let through so handle() can answer 405 Method Not Allowed.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return true|WP_Error
+	 */
+	public static function permission( WP_REST_Request $request ) {
+		$route = (string) $request->get_route();
+		if ( 'POST' !== $request->get_method() && false !== strpos( $route, '/mcp' ) ) {
+			return true;
+		}
+		$auth         = TWDB_Auth::authenticate( $request );
+		self::$authed = array( $request, $auth );
+		return is_wp_error( $auth ) ? $auth : true;
+	}
+
+	/**
+	 * The authentication result for $request: the one the permission_callback computed, or a fresh check
+	 * when a handler is called directly.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return true|WP_Error
+	 */
+	private static function auth_result( WP_REST_Request $request ) {
+		if ( is_array( self::$authed ) && self::$authed[0] === $request ) {
+			return self::$authed[1];
+		}
+		return TWDB_Auth::authenticate( $request );
+	}
+
+	/**
+	 * Turn a failed MCP authentication (rejected by the permission_callback) into the JSON-RPC error and
+	 * WWW-Authenticate header that MCP clients use to start "Sign in with WordPress".
+	 *
+	 * @param mixed           $response Response or WP_Error.
+	 * @param array           $handler  Route handler.
+	 * @param WP_REST_Request $request  Request.
+	 * @return mixed
+	 */
+	public static function auth_error_filter( $response, $handler, $request ) {
+		if ( is_wp_error( $response ) && isset( $handler['callback'] ) && array( __CLASS__, 'handle' ) === $handler['callback']
+			&& is_array( self::$authed ) && self::$authed[0] === $request && self::$authed[1] === $response ) {
+			return self::auth_error_response( $response );
+		}
+		return $response;
+	}
+
+	/**
+	 * JSON-RPC error response for a failed authentication.
+	 *
+	 * @param WP_Error $auth Error.
+	 * @return WP_REST_Response
+	 */
+	private static function auth_error_response( WP_Error $auth ) {
+		$data   = $auth->get_error_data();
+		$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 401;
+		$r      = self::rpc_error_response( null, -32001, $auth->get_error_message(), $status );
+		if ( 401 === $status ) {
+			$code = $auth->get_error_code();
+			if ( TWDB_OAuth::enabled() && in_array( $code, array( 'twdb_auth_required', 'twdb_oauth_invalid' ), true ) ) {
+				// Point the client at the sign-in: this 401 is what starts "Sign in with WordPress".
+				$r->header( 'WWW-Authenticate', 'twdb_oauth_invalid' === $code ? TWDB_OAuth::www_authenticate( 'invalid_token', 'The access token is expired or revoked.' ) : TWDB_OAuth::www_authenticate() );
+			} else {
+				$r->header( 'WWW-Authenticate', 'Bearer realm="tw-divi-builder"' );
+			}
+		}
+		return $r;
 	}
 
 	/**
@@ -94,51 +173,39 @@ class TWDB_MCP_Server {
 	public static function handle( WP_REST_Request $request ) {
 		$method = $request->get_method();
 		if ( 'POST' !== $method ) {
-			$r = self::rpc_error_response( null, -32000, 'Method not allowed. This MCP server accepts JSON-RPC over HTTP POST only (no SSE stream).', 405 );
+			$r = self::rpc_error_response( null, -32000, __( 'Method not allowed. This MCP server accepts JSON-RPC over HTTP POST only (no SSE stream).', 'tw-divi-builder' ), 405 );
 			$r->header( 'Allow', 'POST' );
 			return $r;
 		}
 
-		$auth = TWDB_Auth::authenticate( $request );
+		$auth = self::auth_result( $request );
 		if ( is_wp_error( $auth ) ) {
-			$data   = $auth->get_error_data();
-			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 401;
-			$r      = self::rpc_error_response( null, -32001, $auth->get_error_message(), $status );
-			if ( 401 === $status ) {
-				$code = $auth->get_error_code();
-				if ( TWDB_OAuth::enabled() && in_array( $code, array( 'twdb_auth_required', 'twdb_oauth_invalid' ), true ) ) {
-					// Point the client at the sign-in: this 401 is what starts "Sign in with WordPress".
-					$r->header( 'WWW-Authenticate', 'twdb_oauth_invalid' === $code ? TWDB_OAuth::www_authenticate( 'invalid_token', 'The access token is expired or revoked.' ) : TWDB_OAuth::www_authenticate() );
-				} else {
-					$r->header( 'WWW-Authenticate', 'Bearer realm="tw-divi-builder"' );
-				}
-			}
-			return $r;
+			return self::auth_error_response( $auth );
 		}
 
 		if ( self::too_large( $request ) ) {
-			return self::rpc_error_response( null, -32600, 'Request too large.', 413 );
+			return self::rpc_error_response( null, -32600, __( 'Request too large.', 'tw-divi-builder' ), 413 );
 		}
 		$raw = $request->get_body();
 		$msg = json_decode( (string) $raw, true, 64 );
 		if ( null === $msg && JSON_ERROR_NONE !== json_last_error() ) {
-			return self::rpc_error_response( null, -32700, 'Parse error: ' . json_last_error_msg(), 400 );
+			return self::rpc_error_response( null, -32700, sprintf( /* translators: %s: JSON error message. */ __( 'Parse error: %s', 'tw-divi-builder' ), json_last_error_msg() ), 400 );
 		}
 		if ( ! is_array( $msg ) || empty( $msg ) ) {
-			return self::rpc_error_response( null, -32600, 'Invalid Request: expected a JSON-RPC 2.0 object or batch array.', 400 );
+			return self::rpc_error_response( null, -32600, __( 'Invalid Request: expected a JSON-RPC 2.0 object or batch array.', 'tw-divi-builder' ), 400 );
 		}
 
 		// MCP 2025-06-18+: after initialization a client sends the negotiated version in MCP-Protocol-Version;
 		// an unsupported value must be answered with 400 Bad Request.
 		$proto = trim( (string) $request->get_header( 'mcp_protocol_version' ) );
 		if ( '' !== $proto && ! in_array( $proto, self::SUPPORTED_VERSIONS, true ) ) {
-			return self::rpc_error_response( null, -32600, 'Unsupported MCP-Protocol-Version "' . substr( preg_replace( '/[^0-9A-Za-z._-]/', '', $proto ), 0, 20 ) . '". Supported: ' . implode( ', ', self::SUPPORTED_VERSIONS ) . '.', 400 );
+			return self::rpc_error_response( null, -32600, sprintf( /* translators: %1$s, %2$s: values from the request or the site. */ __( 'Unsupported MCP-Protocol-Version "%1$s". Supported: %2$s.', 'tw-divi-builder' ), substr( preg_replace( '/[^0-9A-Za-z._-]/', '', $proto ), 0, 20 ), implode( ', ', self::SUPPORTED_VERSIONS ) ), 400 );
 		}
 		$session = substr( preg_replace( '/[^\x21-\x7E]/', '', (string) $request->get_header( 'mcp_session_id' ) ), 0, 128 );
 
 		if ( wp_is_numeric_array( $msg ) ) {
 			if ( count( $msg ) > (int) apply_filters( 'twdb_max_batch', self::MAX_BATCH ) ) {
-				return self::rpc_error_response( null, -32600, 'Invalid Request: too many messages in one batch.', 413 );
+				return self::rpc_error_response( null, -32600, __( 'Invalid Request: too many messages in one batch.', 'tw-divi-builder' ), 413 );
 			}
 			$responses = array();
 			foreach ( $msg as $one ) {
@@ -170,13 +237,13 @@ class TWDB_MCP_Server {
 	private static function process_message( $msg, &$session ) {
 		if ( ! is_array( $msg ) || ! isset( $msg['jsonrpc'] ) || '2.0' !== $msg['jsonrpc'] ) {
 			$bad_id = ( is_array( $msg ) && isset( $msg['id'] ) && ( is_string( $msg['id'] ) || is_int( $msg['id'] ) ) ) ? $msg['id'] : null;
-			return self::rpc_error( $bad_id, -32600, 'Invalid Request: "jsonrpc" must be "2.0".' );
+			return self::rpc_error( $bad_id, -32600, __( 'Invalid Request: "jsonrpc" must be "2.0".', 'tw-divi-builder' ) );
 		}
 		$has_id = array_key_exists( 'id', $msg );
 		$id     = $has_id ? $msg['id'] : null;
 		if ( $has_id && ! is_string( $id ) && ! is_int( $id ) ) {
 			// MCP: request ids are strings or integers and must not be null.
-			return self::rpc_error( null, -32600, 'Invalid Request: "id" must be a string or an integer.' );
+			return self::rpc_error( null, -32600, __( 'Invalid Request: "id" must be a string or an integer.', 'tw-divi-builder' ) );
 		}
 
 		if ( ! isset( $msg['method'] ) ) {
@@ -184,16 +251,16 @@ class TWDB_MCP_Server {
 			if ( array_key_exists( 'result', $msg ) || array_key_exists( 'error', $msg ) ) {
 				return null;
 			}
-			return self::rpc_error( $id, -32600, 'Invalid Request: missing "method".' );
+			return self::rpc_error( $id, -32600, __( 'Invalid Request: missing "method".', 'tw-divi-builder' ) );
 		}
 		if ( ! is_string( $msg['method'] ) ) {
-			return self::rpc_error( $id, -32600, 'Invalid Request: "method" must be a string.' );
+			return self::rpc_error( $id, -32600, __( 'Invalid Request: "method" must be a string.', 'tw-divi-builder' ) );
 		}
 
 		$method = $msg['method'];
 		$params = isset( $msg['params'] ) ? $msg['params'] : array();
 		if ( ! is_array( $params ) ) {
-			return $has_id ? self::rpc_error( $id, -32602, 'Invalid params: "params" must be an object.' ) : null;
+			return $has_id ? self::rpc_error( $id, -32602, __( 'Invalid params: "params" must be an object.', 'tw-divi-builder' ) ) : null;
 		}
 
 		// Notifications never get a response.
@@ -238,11 +305,11 @@ class TWDB_MCP_Server {
 				$name = isset( $params['name'] ) && is_string( $params['name'] ) ? $params['name'] : '';
 				$all  = TWDB_Tools::all();
 				if ( '' === $name || ! isset( $all[ $name ] ) ) {
-					return self::rpc_error( $id, -32602, 'Unknown tool: ' . ( '' === $name ? '(missing name)' : $name ) );
+					return self::rpc_error( $id, -32602, sprintf( /* translators: %s: value from the request or the site. */ __( 'Unknown tool: %s', 'tw-divi-builder' ), '' === $name ? __( '(missing name)', 'tw-divi-builder' ) : $name ) );
 				}
 				$args = isset( $params['arguments'] ) ? $params['arguments'] : array();
 				if ( ! is_array( $args ) || ( $args && wp_is_numeric_array( $args ) ) ) {
-					return self::rpc_error( $id, -32602, 'Invalid params: "arguments" must be a JSON object.' );
+					return self::rpc_error( $id, -32602, __( 'Invalid params: "arguments" must be a JSON object.', 'tw-divi-builder' ) );
 				}
 				$result = TWDB_Tools::call( $name, $args );
 				return self::rpc_result( $id, self::tool_result( $result ) );
@@ -257,7 +324,7 @@ class TWDB_MCP_Server {
 				return self::rpc_result( $id, array( 'prompts' => array() ) );
 
 			default:
-				return self::rpc_error( $id, -32601, 'Method not found: ' . $method );
+				return self::rpc_error( $id, -32601, sprintf( /* translators: %s: value from the request or the site. */ __( 'Method not found: %s', 'tw-divi-builder' ), $method ) );
 		}
 	}
 
@@ -319,7 +386,7 @@ class TWDB_MCP_Server {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function rest_list( WP_REST_Request $request ) {
-		$auth = TWDB_Auth::authenticate( $request );
+		$auth = self::auth_result( $request );
 		if ( is_wp_error( $auth ) ) {
 			return $auth;
 		}
@@ -333,12 +400,12 @@ class TWDB_MCP_Server {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function rest_call( WP_REST_Request $request ) {
-		$auth = TWDB_Auth::authenticate( $request );
+		$auth = self::auth_result( $request );
 		if ( is_wp_error( $auth ) ) {
 			return $auth;
 		}
 		if ( self::too_large( $request ) ) {
-			return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', 'Request too large.' ), 413 );
+			return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', __( 'Request too large.', 'tw-divi-builder' ) ), 413 );
 		}
 		$name = (string) $request->get_param( 'tool' );
 		$raw  = trim( (string) $request->get_body() );
@@ -347,7 +414,7 @@ class TWDB_MCP_Server {
 			$body = json_decode( $raw, true, 64 );
 			if ( null === $body && JSON_ERROR_NONE !== json_last_error() ) {
 				// Never run a tool with defaults because its arguments could not be read.
-				return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', 'The request body is not valid JSON.' ), 400 );
+				return new WP_REST_Response( TWDB_Tools::fail( 'invalid_arguments', __( 'The request body is not valid JSON.', 'tw-divi-builder' ) ), 400 );
 			}
 		}
 		$result = TWDB_Tools::call( $name, $body );
@@ -468,7 +535,7 @@ class TWDB_MCP_Server {
 			return $result;
 		}
 		$code = 'rest_invalid_json' === $data['code'] ? -32700 : -32600;
-		$msg  = 'rest_invalid_json' === $data['code'] ? 'Parse error: invalid JSON body.' : (string) $data['message'];
+		$msg  = 'rest_invalid_json' === $data['code'] ? __( 'Parse error: invalid JSON body.', 'tw-divi-builder' ) : (string) $data['message'];
 		$new  = self::rpc_error_response( null, $code, $msg, $result->get_status() >= 400 ? $result->get_status() : 400 );
 		return $new;
 	}

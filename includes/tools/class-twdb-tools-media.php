@@ -113,16 +113,16 @@ class TWDB_Tools_Media {
 	public static function upload( $args ) {
 		$url = esc_url_raw( trim( (string) $args['url'] ), array( 'http', 'https' ) );
 		if ( '' === $url || strlen( $url ) > 2048 ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'URL must be a public http(s) address.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'URL must be a public http(s) address.', 'tw-divi-builder' ) );
 		}
 		$chk = TWDB_Security::check_url( $url );
 		if ( is_wp_error( $chk ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'URL refused: ' . $chk->get_error_message() );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: %s: reason. */ __( 'URL refused: %s', 'tw-divi-builder' ), $chk->get_error_message() ) );
 		}
 		if ( ! empty( $args['attach_to'] ) ) {
 			$parent = get_post( (int) $args['attach_to'] );
 			if ( ! $parent || 'attachment' === $parent->post_type ) {
-				throw new TWDB_Tool_Error( 'not_found', 'attach_to must be an existing post or page.' );
+				throw new TWDB_Tool_Error( 'not_found', __( 'attach_to must be an existing post or page.', 'tw-divi-builder' ) );
 			}
 			TWDB_Tools::need( 'edit_post', (int) $args['attach_to'] );
 		}
@@ -142,7 +142,7 @@ class TWDB_Tools_Media {
 				return array_merge(
 					self::describe( (int) $existing[0] ),
 					array(
-						'message' => 'This URL was already imported as attachment #' . (int) $existing[0] . ' (pass force true to upload again).',
+						'message' => sprintf( /* translators: %d: attachment id. */ __( 'This URL was already imported as attachment #%d (pass force true to upload again).', 'tw-divi-builder' ), (int) $existing[0] ),
 						'reused'  => true,
 					)
 				);
@@ -154,7 +154,7 @@ class TWDB_Tools_Media {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
 		if ( ! TWDB_Security::rate_ok( 'media_import', 100, HOUR_IN_SECONDS ) ) {
-			throw new TWDB_Tool_Error( 'rate_limited', 'Too many media imports in the last hour. Try again later.' );
+			throw new TWDB_Tool_Error( 'rate_limited', __( 'Too many media imports in the last hour. Try again later.', 'tw-divi-builder' ) );
 		}
 
 		// Server-side fetch of a client-chosen URL: every hop is checked against private / link-local / metadata
@@ -164,7 +164,7 @@ class TWDB_Tools_Media {
 		TWDB_Security::extend_time_limit( 120 );
 		$tmp = TWDB_Security::download( $url, $max, 60 );
 		if ( is_wp_error( $tmp ) ) {
-			throw new TWDB_Tool_Error( 'download_failed', 'Could not download the file: ' . $tmp->get_error_message() );
+			throw new TWDB_Tool_Error( 'download_failed', sprintf( /* translators: %s: reason. */ __( 'Could not download the file: %s', 'tw-divi-builder' ), $tmp->get_error_message() ) );
 		}
 
 		$name = ! empty( $args['filename'] ) ? sanitize_file_name( wp_basename( (string) $args['filename'] ) ) : sanitize_file_name( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
@@ -175,7 +175,7 @@ class TWDB_Tools_Media {
 			$ext  = $ext ? explode( '|', $ext )[0] : '';
 			if ( '' === $ext ) {
 				wp_delete_file( $tmp );
-				throw new TWDB_Tool_Error( 'invalid_file', 'Could not determine the file type; pass a filename with an extension.' );
+				throw new TWDB_Tool_Error( 'invalid_file', __( 'Could not determine the file type; pass a filename with an extension.', 'tw-divi-builder' ) );
 			}
 			$name = ( '' !== $name ? $name : 'image' ) . '.' . $ext;
 		}
@@ -211,7 +211,7 @@ class TWDB_Tools_Media {
 		return array_merge(
 			self::describe( $id ),
 			array(
-				'message' => sprintf( 'Uploaded attachment #%d (%s).', $id, $name ),
+				'message' => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Uploaded attachment #%1$d (%2$s).', 'tw-divi-builder' ), $id, $name ),
 				'reused'  => false,
 			)
 		);

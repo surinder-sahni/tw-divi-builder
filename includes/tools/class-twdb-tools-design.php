@@ -251,7 +251,7 @@ class TWDB_Tools_Design {
 	 */
 	private static function gradient_value( $g ) {
 		if ( empty( $g['stops'] ) || ! is_array( $g['stops'] ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Gradient needs "stops": [{"position":"0%","color":"#000"}, ...].' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Gradient needs "stops": [{"position":"0%","color":"#000"}, ...].', 'tw-divi-builder' ) );
 		}
 		$stops = array();
 		foreach ( $g['stops'] as $s ) {
@@ -260,7 +260,7 @@ class TWDB_Tools_Design {
 				$color = (string) $s['color'];
 			}
 			if ( false === $color ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Each gradient stop needs a valid color.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Each gradient stop needs a valid color.', 'tw-divi-builder' ) );
 			}
 			$pos     = isset( $s['position'] ) ? (string) $s['position'] : '0';
 			$stops[] = array(
@@ -421,14 +421,14 @@ class TWDB_Tools_Design {
 		foreach ( $args['colors'] as $in ) {
 			$value = self::clean_color( $in['color'] );
 			if ( false === $value ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( 'Invalid color "%s". Nothing was saved.', $in['color'] ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Invalid color "%s". Nothing was saved.', 'tw-divi-builder' ), $in['color'] ) );
 			}
 			$label = isset( $in['label'] ) ? sanitize_text_field( $in['label'] ) : '';
 			$id    = '';
 			if ( ! empty( $in['id'] ) ) {
 				$id = self::make_id( $in['id'], 'gcid-' );
 				if ( isset( $custom[ $id ] ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( '%s is a customizer color; change it in Divi > Theme Options / Customizer. Nothing was saved.', $id ) );
+					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%s is a customizer color; change it in Divi > Theme Options / Customizer. Nothing was saved.', 'tw-divi-builder' ), $id ) );
 				}
 			} elseif ( '' !== $label ) {
 				foreach ( $colors as $cid => $c ) {
@@ -471,7 +471,7 @@ class TWDB_Tools_Design {
 		TWDB_Divi::save_global_colors( $colors );
 		TWDB_Divi::clear_cache();
 		return array(
-			'message'   => sprintf( 'Saved %d global color(s). Restore point #%d.', count( $results ), $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Saved %1$d global color(s). Restore point #%2$d.', 'tw-divi-builder' ), count( $results ), $backup ),
 			'colors'    => $results,
 			'backup_id' => $backup,
 		);
@@ -489,9 +489,9 @@ class TWDB_Tools_Design {
 		$id     = (string) $args['id'];
 		if ( ! isset( $colors[ $id ] ) ) {
 			if ( isset( TWDB_Divi::get_customizer_colors()[ $id ] ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Customizer colors cannot be deleted.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Customizer colors cannot be deleted.', 'tw-divi-builder' ) );
 			}
-			throw new TWDB_Tool_Error( 'not_found', 'No user global color with id ' . $id . '.' );
+			throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %s: color id. */ __( 'No user global color with id %s.', 'tw-divi-builder' ), $id ) );
 		}
 		$backup = TWDB_Backups::create( 'global_colors', 'et_global_data', $colors, 'Global colors', 'before delete_global_color ' . $id );
 		if ( ! empty( $args['permanent'] ) ) {
@@ -505,7 +505,7 @@ class TWDB_Tools_Design {
 		TWDB_Divi::save_global_colors( $colors );
 		TWDB_Divi::clear_cache();
 		return array(
-			'message'   => sprintf( 'Global color %s %s. Restore point #%d.', $id, $action, $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Global color %1$s %2$s. Restore point #%3$d.', 'tw-divi-builder' ), $id, $action, $backup ),
 			'backup_id' => $backup,
 		);
 	}
@@ -521,7 +521,7 @@ class TWDB_Tools_Design {
 		$in_vars = isset( $args['variables'] ) ? (array) $args['variables'] : array();
 		$deletes = isset( $args['delete_ids'] ) ? (array) $args['delete_ids'] : array();
 		if ( ! $in_vars && ! $deletes ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Pass variables and/or delete_ids.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Pass variables and/or delete_ids.', 'tw-divi-builder' ) );
 		}
 		$vars    = TWDB_Divi::get_global_variables();
 		$backup  = TWDB_Backups::create( 'global_variables', TWDB_Divi::variables_option(), $vars, 'Global variables', 'before set_global_variables' );
@@ -545,11 +545,11 @@ class TWDB_Tools_Design {
 				} else {
 					$value = TWDB_Code_Policy::clean_string( (string) $in['value'] );
 					if ( 0 !== strpos( $value, '$variable(' ) ) {
-						throw new TWDB_Tool_Error( 'invalid_arguments', 'Gradient value must be a $variable({"type":"gradient",...})$ string or a {stops,type,direction} object. Nothing was saved.' );
+						throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Gradient value must be a $variable({"type":"gradient",...})$ string or a {stops,type,direction} object. Nothing was saved.', 'tw-divi-builder' ) );
 					}
 				}
 			} elseif ( is_array( $in['value'] ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'Only gradient variables accept an object value. Nothing was saved.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Only gradient variables accept an object value. Nothing was saved.', 'tw-divi-builder' ) );
 			} elseif ( in_array( $type, array( 'images', 'links' ), true ) ) {
 				$value = esc_url_raw( (string) $in['value'] );
 			} else {
@@ -560,7 +560,7 @@ class TWDB_Tools_Design {
 			if ( ! empty( $in['id'] ) ) {
 				$id = self::make_id( $in['id'], 'gvid-' );
 				if ( isset( $all_ids[ $id ] ) && $all_ids[ $id ] !== $type ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( '%s already exists as a %s variable. Nothing was saved.', $id, $all_ids[ $id ] ) );
+					throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%1$s already exists as a %2$s variable. Nothing was saved.', 'tw-divi-builder' ), $id, $all_ids[ $id ] ) );
 				}
 			} elseif ( '' !== $label ) {
 				foreach ( $vars[ $type ] as $vid => $v ) {
@@ -615,7 +615,7 @@ class TWDB_Tools_Design {
 		TWDB_Divi::save_global_variables( $vars );
 		TWDB_Divi::clear_cache();
 		return array(
-			'message'   => sprintf( 'Saved %d variable(s), deleted %d. Restore point #%d.', count( $out ), count( $deleted ), $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Saved %1$d variable(s), deleted %2$d. Restore point #%3$d.', 'tw-divi-builder' ), count( $out ), count( $deleted ), $backup ),
 			'variables' => $out,
 			'deleted'   => $deleted,
 			'backup_id' => $backup,
@@ -694,7 +694,7 @@ class TWDB_Tools_Design {
 	 */
 	public static function upsert_preset( $args ) {
 		if ( empty( $args['attrs'] ) || ! is_array( $args['attrs'] ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'attrs must be a non-empty object.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'attrs must be a non-empty object.', 'tw-divi-builder' ) );
 		}
 		$presets = TWDB_Divi::get_presets();
 		$kind    = isset( $args['kind'] ) ? $args['kind'] : 'module';
@@ -704,7 +704,7 @@ class TWDB_Tools_Design {
 		if ( ! empty( $args['id'] ) ) {
 			$loc = self::locate_preset( $presets, $args['id'] );
 			if ( ! $loc ) {
-				throw new TWDB_Tool_Error( 'not_found', 'No preset with id ' . $args['id'] . '.' );
+				throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %s: preset id. */ __( 'No preset with id %s.', 'tw-divi-builder' ), $args['id'] ) );
 			}
 			list( $bucket, $key ) = $loc;
 			$id                   = $args['id'];
@@ -713,13 +713,13 @@ class TWDB_Tools_Design {
 		} else {
 			if ( 'group' === $kind ) {
 				if ( empty( $args['group_name'] ) || empty( $args['group_id'] ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'Group presets need group_name and group_id.' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Group presets need group_name and group_id.', 'tw-divi-builder' ) );
 				}
 				$bucket = 'group';
 				$key    = sanitize_text_field( $args['group_name'] );
 			} else {
 				if ( empty( $args['module_name'] ) || ! preg_match( '#^[a-z0-9-]+/[a-z0-9-]+$#', $args['module_name'] ) ) {
-					throw new TWDB_Tool_Error( 'invalid_arguments', 'module_name must look like "divi/button".' );
+					throw new TWDB_Tool_Error( 'invalid_arguments', __( 'module_name must look like "divi/button".', 'tw-divi-builder' ) );
 				}
 				$bucket = 'module';
 				$key    = $args['module_name'];
@@ -776,7 +776,7 @@ class TWDB_Tools_Design {
 		TWDB_Divi::save_presets( $presets );
 		TWDB_Divi::clear_cache();
 		return array(
-			'message'    => sprintf( 'Preset "%s" %s (%s %s). Restore point #%d.', $preset['name'], $action, $bucket, $key, $backup ),
+			'message'    => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Preset "%1$s" %2$s (%3$s %4$s). Restore point #%5$d.', 'tw-divi-builder' ), $preset['name'], $action, $bucket, $key, $backup ),
 			'id'         => $id,
 			'kind'       => $bucket,
 			'key'        => $key,
@@ -797,7 +797,7 @@ class TWDB_Tools_Design {
 		$presets = TWDB_Divi::get_presets();
 		$loc     = self::locate_preset( $presets, $args['id'] );
 		if ( ! $loc ) {
-			throw new TWDB_Tool_Error( 'not_found', 'No preset with id ' . $args['id'] . '.' );
+			throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %s: preset id. */ __( 'No preset with id %s.', 'tw-divi-builder' ), $args['id'] ) );
 		}
 		list( $bucket, $key ) = $loc;
 		$backup               = TWDB_Backups::create( 'presets', TWDB_Divi::presets_option(), $presets, 'Presets', 'before delete_preset ' . $args['id'] );
@@ -811,7 +811,7 @@ class TWDB_Tools_Design {
 		TWDB_Divi::save_presets( $presets );
 		TWDB_Divi::clear_cache();
 		return array(
-			'message'   => sprintf( 'Preset %s deleted from %s %s. Restore point #%d.', $args['id'], $bucket, $key, $backup ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( 'Preset %1$s deleted from %2$s %3$s. Restore point #%4$d.', 'tw-divi-builder' ), $args['id'], $bucket, $key, $backup ),
 			'backup_id' => $backup,
 		);
 	}

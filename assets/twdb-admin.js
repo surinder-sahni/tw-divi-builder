@@ -1,6 +1,14 @@
-/* Tech Webers MCP Builder for Divi 5 - settings screen: app / sign-in method pickers and copy buttons. */
+/* Tech Webers MCP Builder for Divi 5 - settings screen: app / sign-in method pickers, copy buttons, confirmations. */
 (function () {
 	'use strict';
+	// Ask before destructive actions (buttons with data-twdb-confirm="Question?").
+	Array.prototype.forEach.call( document.querySelectorAll( '[data-twdb-confirm]' ), function ( el ) {
+		el.addEventListener( 'click', function ( e ) {
+			if ( ! window.confirm( el.getAttribute( 'data-twdb-confirm' ) ) ) {
+				e.preventDefault();
+			}
+		} );
+	} );
 	var root = document.getElementById( 'twdb-settings' );
 	if ( ! root ) {
 		return;
@@ -26,12 +34,12 @@
 		each( '#twdb-ai-picker .twdb-choice', function ( b ) { b.classList.toggle( 'is-on', b.getAttribute( 'data-ai' ) === ai ); } );
 		each( '#twdb-method-picker .twdb-choice', function ( b ) { b.classList.toggle( 'is-on', b.getAttribute( 'data-method' ) === method ); } );
 		each( '.twdb-guide', function ( g ) {
-			g.style.display = g.getAttribute( 'data-ai' ) === ai ? '' : 'none';
+			g.classList.toggle( 'twdb-hidden', g.getAttribute( 'data-ai' ) !== ai );
 			Array.prototype.forEach.call( g.querySelectorAll( '.twdb-steps' ), function ( o ) {
-				o.style.display = o.getAttribute( 'data-method' ) === method ? '' : 'none';
+				o.classList.toggle( 'twdb-hidden', o.getAttribute( 'data-method' ) !== method );
 			} );
 		} );
-		each( '[data-addr]', function ( a ) { a.style.display = a.getAttribute( 'data-addr' ) === method ? '' : 'none'; } );
+		each( '[data-addr]', function ( a ) { a.classList.toggle( 'twdb-hidden', a.getAttribute( 'data-addr' ) !== method ); } );
 	}
 	each( '#twdb-ai-picker .twdb-choice', function ( b ) {
 		b.addEventListener( 'click', function () {

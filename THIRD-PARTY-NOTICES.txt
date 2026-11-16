@@ -14,4 +14,4 @@ Please keep this file when redistributing.
 Some reference documents mention "Divi Connect" REST endpoints (e.g. /pages, /theme-builder).
 With this plugin use the equivalent MCP tools listed in reference/TW-TOOLS-GUIDE.md.
 
-Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
+Divi is a registered trademark of Elegant Themes, Inc. This website is not affiliated with nor endorsed by Elegant Themes.

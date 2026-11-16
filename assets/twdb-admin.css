@@ -8,3 +8,19 @@
 .twdb-guide{max-width:900px}
 .twdb-steps li{margin-bottom:8px}
 .twdb-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.twdb-hidden{display:none !important}
+.twdb-warning,.twdb-error{color:#b32d2e}
+.twdb-ok{color:#008a20}
+.twdb-w-900{max-width:900px}
+.twdb-w-1000{max-width:1000px}
+.twdb-m-0{margin:0}
+.twdb-mt-8{margin-top:8px}
+.twdb-mt-12{margin-top:12px}
+.twdb-mt-16{margin-top:16px}
+.twdb-mt-24{margin-top:24px}
+.twdb-block-label{display:block;margin-bottom:4px}
+.twdb-col-name{width:260px}
+.twdb-col-status{width:40px}
+.twdb-break{word-break:break-all}
+.twdb-small{font-size:11px}
+.twdb-scroll{max-height:560px;overflow:auto}

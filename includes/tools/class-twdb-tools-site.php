@@ -186,10 +186,10 @@ class TWDB_Tools_Site {
 	private static function reading_page( $id ) {
 		$p = get_post( $id );
 		if ( ! $p || 'page' !== $p->post_type ) {
-			throw new TWDB_Tool_Error( 'not_found', 'Page ' . $id . ' not found.' );
+			throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %d: page id. */ __( 'Page %d not found.', 'tw-divi-builder' ), (int) $id ) );
 		}
 		if ( 'publish' !== $p->post_status ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Page ' . $id . ' is not published (status ' . $p->post_status . '). Publish it first.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: 1: page id, 2: post status. */ __( 'Page %1$d is not published (status %2$s). Publish it first.', 'tw-divi-builder' ), (int) $id, $p->post_status ) );
 		}
 	}
 
@@ -212,7 +212,7 @@ class TWDB_Tools_Site {
 		} else {
 			self::reading_page( $id );
 			if ( (int) get_option( 'page_for_posts' ) === $id ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'That page is the posts page; the front page and posts page must differ.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'That page is the posts page; the front page and posts page must differ.', 'tw-divi-builder' ) );
 			}
 			update_option( 'page_on_front', $id );
 			update_option( 'show_on_front', 'page' );
@@ -239,16 +239,16 @@ class TWDB_Tools_Site {
 		if ( $id ) {
 			self::reading_page( $id );
 			if ( (int) get_option( 'page_on_front' ) === $id && 'page' === get_option( 'show_on_front' ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'That page is the front page; the front page and posts page must differ.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'That page is the front page; the front page and posts page must differ.', 'tw-divi-builder' ) );
 			}
 		}
 		update_option( 'page_for_posts', $id );
 		$notes = array();
 		if ( $id && 'page' !== get_option( 'show_on_front' ) ) {
-			$notes[] = 'The homepage currently shows latest posts, so the posts page only takes effect once a static front page is set.';
+			$notes[] = __( 'The homepage currently shows latest posts, so the posts page only takes effect once a static front page is set.', 'tw-divi-builder' );
 		}
 		return array(
-			'message'        => $id ? sprintf( 'Posts page is now #%d "%s".', $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : 'Posts page unset.',
+			'message'        => $id ? sprintf( /* translators: 1: page id, 2: page title. */ __( 'Posts page is now #%1$d "%2$s".', 'tw-divi-builder' ), $id, html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ) : __( 'Posts page unset.', 'tw-divi-builder' ),
 			'before'         => $before,
 			'posts_page_url' => $id ? get_permalink( $id ) : null,
 			'notes'          => $notes,

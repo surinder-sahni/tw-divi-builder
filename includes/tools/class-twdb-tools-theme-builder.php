@@ -206,10 +206,10 @@ class TWDB_Tools_Theme_Builder {
 	public static function clean_condition( $c ) {
 		$c = trim( (string) $c );
 		if ( 'default' === $c ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Use default=true instead of the condition "default".' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'Use default=true instead of the condition "default".', 'tw-divi-builder' ) );
 		}
 		if ( ! preg_match( '/^[a-z0-9_:\-]+$/i', $c ) ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'Invalid condition "' . $c . '". Examples: homepage, 404, singular:post_type:page:all, singular:post_type:page:id:42.' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: %s: condition string. */ __( 'Invalid condition "%s". Examples: homepage, 404, singular:post_type:page:all, singular:post_type:page:id:42.', 'tw-divi-builder' ), $c ) );
 		}
 		return $c;
 	}
@@ -227,11 +227,11 @@ class TWDB_Tools_Theme_Builder {
 			if ( isset( $args[ $slot ]['content'] ) && '' !== trim( $args[ $slot ]['content'] ) ) {
 				$v = TWDB_Markup::validate( $args[ $slot ]['content'], true );
 				if ( ! $v['valid'] ) {
-					throw new TWDB_Tool_Error( 'invalid_markup', ucfirst( $slot ) . ' markup failed validation; nothing was saved.', $v );
+					throw new TWDB_Tool_Error( 'invalid_markup', sprintf( /* translators: %s: layout area (Header, Body or Footer). */ __( '%s markup failed validation; nothing was saved.', 'tw-divi-builder' ), ucfirst( $slot ) ), $v );
 				}
 			}
 			if ( isset( $args[ $slot ]['layout_id'] ) && $args[ $slot ]['layout_id'] > 0 && get_post_type( $args[ $slot ]['layout_id'] ) !== self::SLOTS[ $slot ] ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( '%s layout_id must be an %s post.', ucfirst( $slot ), self::SLOTS[ $slot ] ) );
+				throw new TWDB_Tool_Error( 'invalid_arguments', sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%1$s layout_id must be an %2$s post.', 'tw-divi-builder' ), ucfirst( $slot ), self::SLOTS[ $slot ] ) );
 			}
 		}
 		$use_on  = isset( $args['use_on'] ) ? array_map( array( __CLASS__, 'clean_condition' ), (array) $args['use_on'] ) : null;
@@ -239,7 +239,7 @@ class TWDB_Tools_Theme_Builder {
 
 		$master = self::master_id( true );
 		if ( ! $master ) {
-			throw new TWDB_Tool_Error( 'save_failed', 'Could not find or create the Theme Builder post.' );
+			throw new TWDB_Tool_Error( 'save_failed', __( 'Could not find or create the Theme Builder post.', 'tw-divi-builder' ) );
 		}
 		$linked  = self::template_ids( $master );
 		$tid     = 0;
@@ -249,18 +249,18 @@ class TWDB_Tools_Theme_Builder {
 		if ( ! empty( $args['template_id'] ) ) {
 			$tid = (int) $args['template_id'];
 			if ( 'et_template' !== get_post_type( $tid ) || ! in_array( $tid, $linked, true ) ) {
-				throw new TWDB_Tool_Error( 'not_found', 'Template ' . $tid . ' is not part of the active Theme Builder.' );
+				throw new TWDB_Tool_Error( 'not_found', sprintf( /* translators: %d: template id. */ __( 'Template %d is not part of the active Theme Builder.', 'tw-divi-builder' ), (int) $tid ) );
 			}
 		} elseif ( ! empty( $args['default'] ) ) {
 			foreach ( $linked as $l ) {
 				if ( '1' === (string) get_post_meta( $l, '_et_default', true ) ) {
 					$tid     = $l;
-					$notes[] = 'Updated the existing Default Website Template #' . $l . '.';
+					$notes[] = sprintf( /* translators: %d: template id. */ __( 'Updated the existing Default Website Template #%d.', 'tw-divi-builder' ), (int) $l );
 					break;
 				}
 			}
 		} elseif ( null === $use_on || ! $use_on ) {
-			throw new TWDB_Tool_Error( 'invalid_arguments', 'A new non-default template needs use_on conditions (or set default true).' );
+			throw new TWDB_Tool_Error( 'invalid_arguments', __( 'A new non-default template needs use_on conditions (or set default true).', 'tw-divi-builder' ) );
 		}
 
 		if ( ! $tid ) {
@@ -370,11 +370,11 @@ class TWDB_Tools_Theme_Builder {
 			ET_Core_PageResource::remove_static_resources( 'all', 'all' );
 		}
 		if ( ! empty( $args['default'] ) && 'page' === get_option( 'show_on_front' ) ) {
-			$notes[] = 'Your homepage is a static page: if it uses the "blank" template it will not show this header/footer.';
+			$notes[] = __( 'Your homepage is a static page: if it uses the "blank" template it will not show this header/footer.', 'tw-divi-builder' );
 		}
 		$desc = self::describe( $tid );
 		return array(
-			'message'  => sprintf( '%s Theme Builder template #%d "%s".', $created ? 'Created' : 'Updated', $tid, $desc['title'] ),
+			'message'  => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%1$s Theme Builder template #%2$d "%3$s".', 'tw-divi-builder' ), $created ? 'Created' : 'Updated', $tid, $desc['title'] ),
 			'template' => $desc,
 			'backups'  => $backups,
 			'notes'    => $notes,

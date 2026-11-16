@@ -166,13 +166,13 @@ class TWDB_Tools_Library {
 	public static function save_library_layout( $args ) {
 		$v = TWDB_Markup::validate( $args['content'], true );
 		if ( ! $v['valid'] ) {
-			throw new TWDB_Tool_Error( 'invalid_markup', 'Markup failed validation; nothing was saved.', $v );
+			throw new TWDB_Tool_Error( 'invalid_markup', __( 'Markup failed validation; nothing was saved.', 'tw-divi-builder' ), $v );
 		}
 		$backup = 0;
 		if ( ! empty( $args['id'] ) ) {
 			$post = get_post( (int) $args['id'] );
 			if ( ! $post || 'et_pb_layout' !== $post->post_type ) {
-				throw new TWDB_Tool_Error( 'not_found', 'No Divi Library item with that id.' );
+				throw new TWDB_Tool_Error( 'not_found', __( 'No Divi Library item with that id.', 'tw-divi-builder' ) );
 			}
 			$args['content'] = TWDB_Code_Policy::clean_markup( $args['content'], (string) $post->post_content );
 			TWDB_Tools::need( 'edit_post', $post->ID );
@@ -187,7 +187,7 @@ class TWDB_Tools_Library {
 			$id = wp_update_post( wp_slash( $arr ), true );
 		} else {
 			if ( empty( $args['title'] ) ) {
-				throw new TWDB_Tool_Error( 'invalid_arguments', 'title is required when creating a library item.' );
+				throw new TWDB_Tool_Error( 'invalid_arguments', __( 'title is required when creating a library item.', 'tw-divi-builder' ) );
 			}
 			$args['content'] = TWDB_Code_Policy::clean_markup( $args['content'] );
 			$id              = wp_insert_post(
@@ -227,7 +227,7 @@ class TWDB_Tools_Library {
 		$desc  = self::describe( $p, false );
 		$block = 'layout' === $type ? '' : ( 'module' === $type ? ( ! empty( $args['module_type'] ) ? $args['module_type'] : 'divi/<module>' ) : 'divi/' . $type );
 		return array(
-			'message'   => sprintf( '%s library item #%d "%s" (%s, %s).%s', empty( $args['id'] ) ? 'Created' : 'Updated', $id, $p->post_title, $type, $desc['scope'], $backup ? ' Restore point #' . $backup . '.' : '' ),
+			'message'   => sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '%1$s library item #%2$d "%3$s" (%4$s, %5$s).%6$s', 'tw-divi-builder' ), empty( $args['id'] ) ? 'Created' : 'Updated', $id, $p->post_title, $type, $desc['scope'], $backup ? ' Restore point #' . $backup . '.' : '' ),
 			'item'      => $desc,
 			'backup_id' => $backup,
 			'usage'     => ( 'global' === $desc['scope'] && $block ) ? '<!-- wp:divi/global-layout {"globalModule":"' . $id . '","blockName":"' . $block . '","builderVersion":"' . TWDB_Divi::builder_version() . '"} /-->' : '',

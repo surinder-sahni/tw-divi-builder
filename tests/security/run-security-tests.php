@@ -1562,6 +1562,54 @@ t( 'M7', 'MCP tool execution end to end with multibyte content', function () {
 	ok( ! empty( $log ), 'activity recorded' );
 } );
 
+/* ================================================================== 1.4.6: marketplace review items */
+
+t( 'R1', 'Every plugin REST route authenticates in a real permission_callback; MCP answers stay unchanged', function () {
+	$routes = rest_get_server()->get_routes();
+	$found  = 0;
+	foreach ( $routes as $route => $handlers ) {
+		if ( 0 !== strpos( $route, '/tw-divi/v1/mcp' ) && 0 !== strpos( $route, '/tw-divi/v1/tools' ) ) {
+			continue;
+		}
+		foreach ( $handlers as $h ) {
+			++$found;
+			ok( isset( $h['permission_callback'] ) && '__return_true' !== $h['permission_callback'] && is_callable( $h['permission_callback'] ), 'real permission_callback on ' . $route );
+		}
+	}
+	ok( $found >= 4, $found . ' MCP / tools handlers checked' );
+	list( $st, $d ) = rpc( 'ping' );
+	eq( 401, $st, 'no credentials: 401' );
+	eq( -32001, $d['error']['code'], 'still a JSON-RPC error body' );
+	list( $st ) = rest( 'GET', '/tw-divi/v1/mcp' );
+	eq( 405, $st, 'GET still answers 405 Method Not Allowed' );
+	list( $st, $d ) = rest( 'GET', '/tw-divi/v1/tools' );
+	eq( 401, $st, '/tools without credentials refused by the permission_callback' );
+	$k = new_key();
+	list( $st, $d ) = rest( 'GET', '/tw-divi/v1/tools', null, bearer( $k['key'] ) );
+	eq( 200, $st, '/tools with a key' );
+	list( $st, $d ) = rpc( 'ping', array(), bearer( $k['key'] ) );
+	eq( 200, $st, 'MCP with a key' );
+} );
+
+t( 'R2', 'Messages sent to users and AI clients are translatable', function () {
+	$f = function ( $tr, $text, $domain ) {
+		return 'tw-divi-builder' === $domain ? '[T] ' . $text : $tr;
+	};
+	add_filter( 'gettext', $f, 10, 3 );
+	$k = new_key();
+	list( , $env ) = tool( 'get_page', array( 'id' => 999999 ), bearer( $k['key'] ) );
+	list( $st, $d ) = rpc( 'ping' );
+	$v = TWDB_Markup::validate( '<p>x</p>' );
+	TWDB_Code_Policy::reset();
+	TWDB_Code_Policy::clean_markup( '<!-- wp:paragraph --><p>a</p><!-- /wp:paragraph --><script>x</script>', '' );
+	$notes = TWDB_Code_Policy::notes();
+	remove_filter( 'gettext', $f, 10 );
+	ok( 0 === strpos( $env['error']['message'], '[T] ' ), 'tool error translated: ' . $env['error']['message'] );
+	ok( 0 === strpos( $d['error']['message'], '[T] ' ), 'authentication error translated: ' . $d['error']['message'] );
+	ok( 0 === strpos( $v['errors'][0], '[T] ' ), 'validator message translated' );
+	ok( isset( $notes[0] ) && 0 === strpos( $notes[0], '[T] ' ), 'code policy notice translated' );
+} );
+
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */
 
 function http( $method, $url, $body = null, $jar = null, $headers = array() ) {

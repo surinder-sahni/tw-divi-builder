@@ -9,4 +9,4 @@ This plugin is free software, licensed under the GNU General Public License vers
 Bundled third-party material and its licence: see THIRD-PARTY-NOTICES.txt.
 Version history: see CHANGELOG.md.
 
-Divi is a trademark of Elegant Themes. This plugin is not affiliated with Elegant Themes.
+Divi is a registered trademark of Elegant Themes, Inc. This website is not affiliated with nor endorsed by Elegant Themes.
