@@ -2,6 +2,14 @@
 
 All notable changes to AI Site Builder for Divi 5 (formerly "Tech Webers MCP Builder for Divi 5").
 
+## 1.4.8
+
+Found while testing 1.4.7 on a live Divi 5.17 site:
+
+* Fix (code policy): HTML whose attributes use single quotes (common in pasted SVG) was reported as "Removed HTML that is not allowed" although nothing was removed; WordPress only rewrote the quotes. Quote style is now ignored when deciding whether something was removed, and such content is saved unchanged. Real removals (for example a single-quoted `onclick`) are still removed and reported.
+* New (validator): a warning when a value contains escape sequences written out as text (`\u003c`, `\u0022` and similar) - the sign of HTML or quotes escaped twice, which shows on the page as visible text. Normal Divi markup, which stores these characters escaped once, gives no warning.
+* Tests P8 and V1.
+
 ## 1.4.7
 
 * Rename: the plugin is now called **AI Site Builder for Divi 5** (formerly "Tech Webers MCP Builder for Divi 5") in the plugin header, admin menu (Settings > AI Site Builder), settings page, OAuth approval page, MCP server info and instructions, error messages, readme and documentation. The folder, text domain (`tw-divi-builder`), option names and the connector address (`/wp-json/tw-divi/v1/mcp`) are unchanged, so existing connections, keys and settings keep working.

@@ -1626,6 +1626,29 @@ t( 'R3', 'History records IP addresses only while "Record IP addresses" is on; t
 	ok( false !== strpos( $m->invoke( null ), 'AI Site Builder for Divi 5' ), 'AI instructions use the new name' );
 } );
 
+t( 'P8', 'Formatting-only changes are not reported as removals (single quotes, viewBox case); real removals are', function () {
+	$svg = divi_page( '<!-- wp:divi/svg {"svg":{"innerContent":{"desktop":{"value":{"sourceType":"code","code":"<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M12 2 2 22h20z\' fill=\'#2ea3f2\'/></svg>"}}}},"builderVersion":"5.17.0"} /-->' );
+	TWDB_Code_Policy::reset();
+	$out = TWDB_Code_Policy::clean_markup( $svg, '' );
+	eq( array(), TWDB_Code_Policy::notes(), 'no removal reported for single-quoted SVG' );
+	eq( $svg, $out, 'markup kept byte for byte' );
+	TWDB_Code_Policy::reset();
+	TWDB_Code_Policy::clean_markup( divi_page( block_json( 'divi/code', array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => "<p onclick='x()'>hi</p>" ) ) ) ) ) ), '' );
+	eq( 1, count( TWDB_Code_Policy::notes() ), 'single-quoted event handler still removed and reported' );
+} );
+
+t( 'V1', 'Validator warns about escape sequences written out as text (double escaping)', function () {
+	$bad = divi_page( '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"\\\\u003ch1\\\\u003eBook\\\\u003c/h1\\\\u003e"}}},"builderVersion":"5.17.0"} /-->' );
+	$v   = TWDB_Markup::validate( $bad );
+	ok( false !== strpos( wp_json_encode( $v['warnings'] ), 'escape sequences as text' ), 'warning given: ' . wp_json_encode( $v['warnings'] ) );
+	$good = divi_page( '<!-- wp:divi/text {"content":{"innerContent":{"desktop":{"value":"\\u003ch1 style=\\u0022a\\u0022\\u003eBook\\u003c/h1\\u003e"}}},"builderVersion":"5.17.0"} /-->' );
+	$v    = TWDB_Markup::validate( $good );
+	ok( false === strpos( wp_json_encode( $v['warnings'] ), 'escape sequences as text' ), 'no warning for normal Divi markup' );
+	$k = new_key();
+	list( , $env ) = tool( 'validate_markup', array( 'content' => $bad ), bearer( $k['key'] ) );
+	ok( false !== strpos( wp_json_encode( $env ), 'escape sequences as text' ), 'warning reaches the AI client' );
+} );
+
 /* ------------------------------------------------------------------ HTTP helpers (browser flow) */
 
 function http( $method, $url, $body = null, $jar = null, $headers = array() ) {

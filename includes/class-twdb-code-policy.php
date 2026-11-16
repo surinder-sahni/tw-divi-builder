@@ -248,10 +248,11 @@ class TWDB_Code_Policy {
 		$v = (string) $v;
 		if ( false !== strpos( $v, '<' ) ) {
 			$clean = wp_kses( $v, self::allowed_html() );
-			// Report only real removals, not formatting kses normalises ("/>" spacing, "&" to "&amp;", and on
-			// WordPress 7.1+ lower-case attribute names such as viewBox, which HTML parsers restore for SVG).
+			// Report only real removals, not formatting kses normalises ("/>" spacing, "&" to "&amp;", single to
+			// double attribute quotes, and on WordPress 7.1+ lower-case attribute names such as viewBox, which HTML
+			// parsers restore for SVG).
 			$shape = static function ( $h ) {
-				return strtolower( (string) preg_replace( '/[\s\/]+/', '', wp_kses_normalize_entities( $h ) ) );
+				return strtolower( (string) preg_replace( '/[\s\/\'"]+/', '', wp_kses_normalize_entities( $h ) ) );
 			};
 			if ( $shape( $v ) !== $shape( $clean ) ) {
 				self::note( __( 'HTML that is not allowed', 'tw-divi-builder' ) );

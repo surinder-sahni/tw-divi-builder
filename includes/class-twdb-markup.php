@@ -191,6 +191,9 @@ class TWDB_Markup {
 				}
 				self::check_button_hover( $name, $attrs, $issues );
 				$flat = wp_json_encode( $attrs );
+				if ( self::has_literal_escapes( $attrs ) ) {
+					$issues['warnings'][] = sprintf( /* translators: %s: block name. */ __( '"%s" contains escape sequences as text (for example \u003c or \u0022 written out). They will appear on the page as text. Send raw HTML and quotes in values; do not escape them twice.', 'tw-divi-builder' ), $name );
+				}
 				if ( is_string( $flat ) && preg_match( '/&lt;\/?(p|h[1-6]|strong|em|a|br|ul|li|span)\b/i', $flat ) ) {
 					$issues['warnings'][] = sprintf( /* translators: the placeholders are names, ids, numbers or values from the request or the site. */ __( '"%s" contains pre-escaped HTML (&lt;p&gt;). HTML inside a value must be raw (<p>), not escaped.', 'tw-divi-builder' ), $name );
 				}
@@ -199,6 +202,28 @@ class TWDB_Markup {
 				self::walk( $b['innerBlocks'], $name, $issues );
 			}
 		}
+	}
+
+	/**
+	 * Does any string value contain a JSON escape written out as text (\u003c, \u003e, \u0022, \u0026,
+	 * \u0027)? Divi stores these characters escaped in the block comment, so after parsing a value must hold the
+	 * real character; the escape text in a value means the client escaped it twice.
+	 *
+	 * @param mixed $value Attribute value.
+	 * @return bool
+	 */
+	private static function has_literal_escapes( $value ) {
+		if ( is_string( $value ) ) {
+			return (bool) preg_match( '/\\\\u00(?:3c|3e|22|26|27)/i', $value );
+		}
+		if ( is_array( $value ) ) {
+			foreach ( $value as $v ) {
+				if ( self::has_literal_escapes( $v ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

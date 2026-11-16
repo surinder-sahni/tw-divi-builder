@@ -4,7 +4,7 @@ Tags: divi, divi 5, mcp, ai, page builder
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.7
+Stable tag: 1.4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,10 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a registered
 
 == Changelog ==
 
+= 1.4.8 =
+* Fix: HTML with single-quoted attributes (common in SVG) is no longer reported as "removed".
+* New: the validator warns when HTML or quotes in a value were escaped twice and would show on the page as text.
+
 = 1.4.7 =
 * Renamed to AI Site Builder for Divi 5 (formerly Tech Webers MCP Builder for Divi 5). Connections, keys and settings are kept.
 * Design-system, preset, library, Theme Builder and render tools tested on Divi 5.17 and no longer marked beta.
@@ -120,20 +124,15 @@ Third-party material and licences: THIRD-PARTY-NOTICES.txt. Divi is a registered
 * Fix: the plugin no longer calls mbstring functions. Names, labels and log entries are shortened by characters with a built-in UTF-8 helper, so multibyte text is never split, with or without mbstring.
 * Fix: reference paging always finishes, even with very small page sizes.
 
-= 1.4.4 =
-* Fix: long reference documents and pages are cut on whole UTF-8 characters; paging never skips or repeats text, and an offset inside a character starts at the next one. No mbstring needed.
-* Security: existing code is kept only where it already was; the AI cannot copy or duplicate it, and a final check refuses any save that would add executable code. Titles and excerpts are cleaned too.
-* Fix: sites upgrading from 1.4.2 or earlier without saved settings (for example network sub-sites) keep keys inside the connector address working.
-
 Earlier versions: CHANGELOG.md.
 
 == Upgrade Notice ==
+
+= 1.4.8 =
+Fewer false warnings and a new check against double-escaped text. No settings change.
 
 = 1.4.7 =
 New name: AI Site Builder for Divi 5. Nothing to reconfigure; existing connections keep working.
 
 = 1.4.6 =
 Review-readiness release: stricter REST permission checks, translatable messages, no inline admin code. No settings change.
-
-= 1.4.5 =
-Works the same with or without the PHP mbstring extension. No settings change.
